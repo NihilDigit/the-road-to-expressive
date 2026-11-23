@@ -20,6 +20,7 @@ from rtx.diff import (
     save_snapshot,
     write_sync_diff,
 )
+from rtx.hazards import format_hazard_advisories_text, list_hazards, match_hazards
 from rtx.index import build_index
 from rtx.query import (
     get_status,
@@ -41,6 +42,31 @@ from rtx.query import (
 
 def _print_json(data: object) -> None:
     print(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def _print_hazards_block(hazards: list[dict] | None) -> None:
+    if not hazards:
+        return
+    block = format_hazard_advisories_text(hazards)
+    if block:
+        print()
+        print(block)
+
+
+def _format_hazard_count_line(haz: dict | None) -> str:
+    if not haz or not haz.get("exists"):
+        return "not scanned yet (run `rtx index` or `rtx hazards`)"
+    active = int(haz.get("active", 0))
+    resolved = int(haz.get("resolved", 0))
+    parts: list[str] = []
+    if haz.get("high"):
+        parts.append(f"{haz['high']} high")
+    if haz.get("medium"):
+        parts.append(f"{haz['medium']} medium")
+    if haz.get("info"):
+        parts.append(f"{haz['info']} info")
+    detail = f" ({', '.join(parts)})" if parts else ""
+    return f"{active} active{detail}, {resolved} resolved  (run `rtx hazards`)"
 
 
 def _cmd_status(paths: RepoPaths, args: argparse.Namespace) -> int:
@@ -67,6 +93,7 @@ def _cmd_status(paths: RepoPaths, args: argparse.Namespace) -> int:
         f"API manifests: {len(status['api_manifests'])} | "
         f"Token manifests: {len(status['token_manifests'])}"
     )
+    print(f"Hazards:    {_format_hazard_count_line(status.get('hazards'))}")
     print("\nSources:")
     print(f"  {'SOURCE':<24} {'ADAPTER':<8} {'LOCAL':<7} {'MANIFEST':<8} {'STATUS':<10} {'VERSION / FETCHED'}")
     print(f"  {'-' * 24} {'-' * 8} {'-' * 7} {'-' * 8} {'-' * 10} {'-' * 24}")
@@ -152,7 +179,7 @@ def _cmd_sync(paths: RepoPaths, args: argparse.Namespace) -> int:
         print(
             f"Indexed {stats.doc_chunks} chunks ({stats.knowledge_files} knowledge, "
             f"{stats.mirror_files} mirror), {stats.api_symbols} API symbols, "
-            f"{stats.design_tokens} tokens -> {stats.db_path}"
+            f"{stats.design_tokens} tokens, {stats.active_hazards} active hazard(s) -> {stats.db_path}"
         )
         assert before_snap is not None
         after_snap = capture_snapshot(paths)
@@ -163,7 +190,8 @@ def _cmd_sync(paths: RepoPaths, args: argparse.Namespace) -> int:
         print(
             f"Sync diff written -> {diff_file} "
             f"(pages +{s['pages_added']}/~{s['pages_modified']}/-{s['pages_removed']}, "
-            f"api bumps={s['api_version_bumps']}, tokens ~{s['tokens_changed']})"
+            f"api bumps={s['api_version_bumps']}, tokens ~{s['tokens_changed']}, "
+            f"hazards +{s.get('hazards_added', 0)}/-{s.get('hazards_resolved', 0)})"
         )
         if args.diff_report:
             print()
@@ -183,6 +211,8 @@ def _cmd_index(paths: RepoPaths, args: argparse.Namespace) -> int:
         "api_versions": stats.api_versions,
         "design_tokens": stats.design_tokens,
         "kotlin_sources": stats.kotlin_sources,
+        "active_hazards": stats.active_hazards,
+        "resolved_hazards": stats.resolved_hazards,
         "built_at": stats.built_at,
     }
     if args.json:
@@ -192,7 +222,8 @@ def _cmd_index(paths: RepoPaths, args: argparse.Namespace) -> int:
         f"Built {stats.db_path}: {stats.doc_chunks} doc chunks "
         f"({stats.knowledge_files} knowledge, {stats.mirror_files} mirror), "
         f"{stats.api_symbols} API symbols, {stats.api_versions} artifact versions, "
-        f"{stats.kotlin_sources} Kotlin source symbols, {stats.design_tokens} tokens."
+        f"{stats.kotlin_sources} Kotlin source symbols, {stats.design_tokens} tokens, "
+        f"{stats.active_hazards} active / {stats.resolved_hazards} resolved hazard(s)."
     )
     return 0
 
@@ -206,12 +237,14 @@ def _cmd_search(paths: RepoPaths, args: argparse.Namespace) -> int:
         layer=args.layer,
         limit=args.limit,
     )
+    hazards = match_hazards(paths, query=query, mode="search")
     if args.json:
-        _print_json({"query": query, "count": len(hits), "hits": [h.to_dict() for h in hits]})
+        _print_json({"query": query, "count": len(hits), "hits": [h.to_dict() for h in hits], "hazards": hazards})
         return 0
 
     if not hits:
         print(f"No results for: {query}")
+        _print_hazards_block(hazards)
         return 0
 
     for idx, hit in enumerate(hits, start=1):
@@ -221,6 +254,7 @@ def _cmd_search(paths: RepoPaths, args: argparse.Namespace) -> int:
         print(f"   {loc}" + (f"  ({hit.url})" if hit.url else ""))
         if hit.snippet:
             print(f"   {hit.snippet}")
+    _print_hazards_block(hazards)
     return 0
 
 
@@ -245,8 +279,10 @@ def _print_api_result(paths: RepoPaths, res: dict, *, target: str | None, diff_o
                     f"No parity diffs for '{query}' — {len(all_res['symbols'])} matching symbol(s) "
                     "have identical signatures across AndroidX and CMP (omit --diff to inspect)."
                 )
+                _print_hazards_block(all_res.get("hazards"))
                 return
         print(f"No API symbols matched: {query}")
+        _print_hazards_block(res.get("hazards"))
         return
 
     print(f"API Symbols ({len(symbols)}):")
@@ -278,6 +314,7 @@ def _print_api_result(paths: RepoPaths, res: dict, *, target: str | None, diff_o
                 print(f"  cmp:      {sig_line}")
         if sym["artifact"] or sym["version"]:
             print(f"  artifact: {sym['artifact']} {sym['version']} ({sym['source_file']})")
+    _print_hazards_block(res.get("hazards"))
 
 
 def _cmd_api(paths: RepoPaths, args: argparse.Namespace) -> int:
@@ -407,6 +444,7 @@ def _print_component_result(res: dict) -> None:
         for k in ("m3_dossier", "hig_counterparts", "knowledge", "compose_apis", "tokens", "m3_expressive", "platform_hig")
     ):
         print("No component entries found yet. Run `rtx sync` / `rtx index` or check spelling.")
+    _print_hazards_block(res.get("hazards"))
 
 
 def _cmd_component(paths: RepoPaths, args: argparse.Namespace) -> int:
@@ -434,6 +472,7 @@ def _print_spec_result(res: dict) -> None:
     sections = res["sections"]
     if not sections:
         print(f"No upstream design spec sections matched: {res['query']}")
+        _print_hazards_block(res.get("hazards"))
         return
 
     for idx, sec in enumerate(sections, start=1):
@@ -443,6 +482,7 @@ def _print_spec_result(res: dict) -> None:
         print(sec["content"])
         if idx < len(sections):
             print()
+    _print_hazards_block(res.get("hazards"))
 
 
 def _cmd_spec(paths: RepoPaths, args: argparse.Namespace) -> int:
@@ -480,6 +520,7 @@ def _print_source_result(res: dict) -> None:
             f"No Kotlin/Java source declarations matched '{res['symbol']}'. "
             "Run `rtx sync compose-maven-api` and `rtx index` if `source-index.json` has not been built yet."
         )
+        _print_hazards_block(res.get("hazards"))
         return
 
     for idx, m in enumerate(matches, start=1):
@@ -506,6 +547,7 @@ def _print_source_result(res: dict) -> None:
                 print(m["kotlin_signature"])
         if idx < len(matches):
             print()
+    _print_hazards_block(res.get("hazards"))
 
 
 def _cmd_source(paths: RepoPaths, args: argparse.Namespace) -> int:
@@ -641,6 +683,55 @@ def _cmd_impact(paths: RepoPaths, args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_hazards(paths: RepoPaths, args: argparse.Namespace) -> int:
+    report = list_hazards(paths, include_resolved=args.all, severity=args.severity)
+    if args.json:
+        _print_json(report)
+        return 0
+
+    summary = report["summary"]
+    by_sev = summary.get("by_severity") or {}
+    sev_parts = ", ".join(f"{cnt} {sev}" for sev, cnt in by_sev.items())
+    sev_str = f" ({sev_parts})" if sev_parts else ""
+    print(
+        f"Upstream Hazards: {summary.get('active', 0)} active{sev_str}, "
+        f"{summary.get('resolved', 0)} resolved (verified {report['generated_at'] or 'n/a'})"
+    )
+    hazards = report["hazards"]
+    if not hazards:
+        if not args.all and summary.get("resolved", 0):
+            print("No active upstream hazards matching filters (pass --all to inspect resolved hazards).")
+        else:
+            print("No upstream hazards recorded. Run `rtx sync compose-maven-api` and `rtx index`.")
+        return 0
+
+    for h in hazards:
+        sev = str(h.get("severity") or "info").upper()
+        status = str(h.get("status") or "active").upper()
+        print(f"\n[{sev}] [{status}] {h['id']} — {h['title']}")
+        syms = ", ".join(h.get("affected_symbols") or [])
+        if syms:
+            print(f"  Affected:   {syms}")
+        det = h.get("detected_versions") or {}
+        if det:
+            print(f"  Detected:   {', '.join(f'{k} {v}' for k, v in det.items())}")
+        res_in = h.get("resolved_in") or {}
+        if res_in:
+            print(f"  Resolved:   {', '.join(f'{k} {v}' for k, v in res_in.items())}")
+        if h.get("summary"):
+            print(f"  Summary:    {h['summary']}")
+        ev = h.get("source_evidence") or []
+        if ev:
+            print("  Evidence:")
+            for item in ev[:4]:
+                loc = item.get("location", "")
+                snip = item.get("snippet", "")
+                print(f"    - {loc}" + (f" :: {snip}" if snip else ""))
+        if h.get("safe_workaround"):
+            print(f"  Workaround: {h['safe_workaround']}")
+    return 0
+
+
 def _cmd_doctor(paths: RepoPaths, args: argparse.Namespace) -> int:
     report = run_doctor(paths)
     if args.json:
@@ -649,6 +740,7 @@ def _cmd_doctor(paths: RepoPaths, args: argparse.Namespace) -> int:
 
     print(f"Checked markdown files: {report['checked_files']}")
     print(f"FTS5 index health:      {'OK' if report['fts_ok'] else 'FAILED'}")
+    print(f"Upstream hazards:       {_format_hazard_count_line(report.get('hazards'))}")
     if report["warnings"]:
         print(f"\nWarnings ({len(report['warnings'])}):")
         for w in report["warnings"][:20]:
@@ -756,6 +848,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_imp = sub.add_parser("impact", help="Map sync diffs and live manifest drift to impacted knowledge/ files")
     p_imp.add_argument("--json", action="store_true", help="Emit JSON output")
     p_imp.set_defaults(func=_cmd_impact)
+
+    p_haz = sub.add_parser("hazards", help="List source-verified upstream Compose/M3/Skiko hazards and safe workarounds")
+    p_haz.add_argument("--all", action="store_true", help="Include resolved hazards verified as fixed in current jars")
+    p_haz.add_argument(
+        "--severity",
+        choices=["critical", "high", "medium", "low", "info"],
+        help="Filter by hazard severity",
+    )
+    p_haz.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_haz.set_defaults(func=_cmd_hazards)
 
     p_doc = sub.add_parser("doctor", help="Verify corpus integrity, <=4000 line lengths, links, and FTS5 health")
     p_doc.add_argument("--json", action="store_true", help="Emit JSON output")

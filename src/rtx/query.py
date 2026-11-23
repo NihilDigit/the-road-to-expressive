@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from rtx.config import MAX_LINE_LENGTH, RepoPaths, discover_sources
+from rtx.hazards import get_hazard_summary, match_hazards
 from rtx.index import build_index
 from rtx.models import SourceManifest, parse_page_frontmatter
 
@@ -1201,12 +1202,20 @@ def query_api(
     finally:
         conn.close()
 
+    hazards = match_hazards(
+        paths,
+        query=symbol_or_query,
+        symbols=[str(s.get("name") or "") for s in filtered_symbols],
+        mode="api",
+    )
+
     return {
         "query": symbol_or_query,
         "target": target,
         "diff_only": diff_only,
         "symbols": filtered_symbols,
         "versions": versions,
+        "hazards": hazards,
     }
 
 
@@ -1878,6 +1887,14 @@ def query_component(paths: RepoPaths, name: str) -> dict[str, Any]:
         for item in hig_counterparts
     ]
 
+    hazards = match_hazards(
+        paths,
+        query=name,
+        symbols=[str(s.get("name") or "") for s in compose_apis],
+        slugs=[slug for slug, _ in resolved_m3],
+        mode="component",
+    )
+
     return {
         "component": name,
         "m3_dossier": m3_dossiers,
@@ -1888,6 +1905,7 @@ def query_component(paths: RepoPaths, name: str) -> dict[str, Any]:
         "m3_expressive": m3_hits,
         "compose_docs": compose_hits,
         "platform_hig": platform_hig,
+        "hazards": hazards,
     }
 
 
@@ -2132,11 +2150,19 @@ def query_spec(
         if len(sections_out) >= limit:
             break
 
+    hazards = match_hazards(
+        paths,
+        query=query,
+        section_paths=[str(s.get("path") or "") for s in sections_out],
+        mode="spec",
+    )
+
     return {
         "query": query,
         "source": source,
         "count": len(sections_out),
         "sections": sections_out,
+        "hazards": hazards,
     }
 
 
@@ -2368,11 +2394,25 @@ def query_source(
         for zf in zip_cache.values():
             zf.close()
 
+    matched_syms: list[str] = []
+    for rec in deduped:
+        for k in ("name", "owner", "qualified_name"):
+            val = str(rec.get(k) or "")
+            if val:
+                matched_syms.append(val)
+    hazards = match_hazards(
+        paths,
+        query=symbol,
+        symbols=matched_syms,
+        mode="source",
+    )
+
     return {
         "symbol": symbol,
         "artifact": artifact,
         "count": len(deduped),
         "matches": deduped,
+        "hazards": hazards,
     }
 
 
@@ -2576,6 +2616,7 @@ def get_status(paths: RepoPaths) -> dict[str, Any]:
         "token_manifests": token_files,
         "index_exists": paths.index_db.is_file(),
         "index_meta": index_meta,
+        "hazards": get_hazard_summary(paths),
     }
 
 
@@ -2704,4 +2745,5 @@ def run_doctor(paths: RepoPaths) -> dict[str, Any]:
         "broken_links": broken_links[:20],
         "citation_counts": audit.citation_counts,
         "live_advisories": audit.live_advisories[:30],
+        "hazards": get_hazard_summary(paths),
     }

@@ -20,8 +20,8 @@ rtx sync --all --no-assets --workers 10 --diff-report
 What this does automatically:
 - Uses conditional HTTP (`ETag`, `Last-Modified`, `304 Not Modified`) across all `sources/*/refresh.py` adapters.
 - Refreshes Maven alpha/beta/rc/stable versions, `javap` bytecode signatures (`manifests/api/`), cached `*-sources.jar` archives (`.corpus/compose-maven-api/sources/`), and `.corpus/compose-maven-api/source-index.json` (Kotlin signatures with default parameter values + KDoc line spans).
-- Rebuilds `.corpus/index.db` SQLite FTS5 tables (`docs_fts`, `api_fts`, `tokens_fts`, `kotlin_sources_fts`).
-- Diffs the new state against `.corpus/snapshot.json.gz` and writes `.corpus/sync-diff.json`.
+- Rebuilds `.corpus/index.db` SQLite FTS5 tables (`docs_fts`, `api_fts`, `tokens_fts`, `kotlin_sources_fts`) and re-runs deterministic upstream source probes to update `.corpus/hazards.json` (automatically transitioning fixed bugs from `active` to `resolved` and flagging Skiko/Compose Desktop reflection ABI breaks).
+- Diffs the new state (including newly-added, newly-resolved, and severity-changed hazards) against `.corpus/snapshot.json.gz` and writes `.corpus/sync-diff.json`.
 
 To sync a single source:
 
@@ -35,6 +35,7 @@ Never re-read the whole corpus. Inspect only what changed and which `knowledge/`
 
 ```bash
 rtx changelog
+rtx hazards --all
 rtx impact
 ```
 

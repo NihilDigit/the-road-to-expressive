@@ -140,6 +140,24 @@ def capture_snapshot(paths: RepoPaths) -> dict[str, Any]:
                     "spec_version": spec_ver,
                 }
 
+    hazards: dict[str, dict[str, Any]] = {}
+    if paths.hazards_file.is_file():
+        try:
+            h_payload = json.loads(paths.hazards_file.read_text(encoding="utf-8"))
+            for h in h_payload.get("hazards") or []:
+                if isinstance(h, dict) and h.get("id"):
+                    hid = str(h["id"])
+                    hazards[hid] = {
+                        "id": hid,
+                        "title": str(h.get("title") or hid),
+                        "severity": str(h.get("severity") or "medium"),
+                        "status": str(h.get("status") or "active"),
+                        "detected_versions": dict(h.get("detected_versions") or {}),
+                        "resolved_in": dict(h.get("resolved_in") or {}),
+                    }
+        except Exception:
+            pass
+
     return {
         "schema_version": 1,
         "captured_at": utc_now_iso(),
@@ -147,6 +165,7 @@ def capture_snapshot(paths: RepoPaths) -> dict[str, Any]:
         "api_symbols": api_symbols,
         "api_versions": api_versions,
         "tokens": tokens,
+        "hazards": hazards,
     }
 
 
@@ -354,6 +373,50 @@ def diff_snapshots(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
                 }
             )
 
+    # Hazards diff (newly active, newly resolved, or severity escalated)
+    old_hazards: dict[str, Any] = old.get("hazards", {})
+    new_hazards: dict[str, Any] = new.get("hazards", {})
+    hazards_added: list[dict[str, Any]] = []
+    hazards_resolved: list[dict[str, Any]] = []
+    hazards_escalated: list[dict[str, Any]] = []
+
+    for hid in sorted(old_hazards.keys() | new_hazards.keys()):
+        oh = old_hazards.get(hid)
+        nh = new_hazards.get(hid)
+        old_status = str(oh.get("status") or "") if isinstance(oh, dict) else ""
+        new_status = str(nh.get("status") or "") if isinstance(nh, dict) else ""
+
+        if new_status == "active" and old_status != "active":
+            hazards_added.append(
+                {
+                    "id": hid,
+                    "severity": nh.get("severity", "medium"),
+                    "title": nh.get("title", hid),
+                    "detected_versions": nh.get("detected_versions", {}),
+                }
+            )
+        elif old_status == "active" and new_status != "active":
+            hazards_resolved.append(
+                {
+                    "id": hid,
+                    "severity": (nh or oh).get("severity", "medium"),
+                    "title": (nh or oh).get("title", hid),
+                    "resolved_in": nh.get("resolved_in", {}) if isinstance(nh, dict) else {},
+                }
+            )
+        elif old_status == "active" and new_status == "active":
+            old_sev = str(oh.get("severity") or "")
+            new_sev = str(nh.get("severity") or "")
+            if old_sev != new_sev:
+                hazards_escalated.append(
+                    {
+                        "id": hid,
+                        "old_severity": old_sev,
+                        "new_severity": new_sev,
+                        "title": nh.get("title", hid),
+                    }
+                )
+
     has_changes = any(
         [
             added_pages,
@@ -367,6 +430,9 @@ def diff_snapshots(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
             added_tokens,
             removed_tokens,
             changed_tokens,
+            hazards_added,
+            hazards_resolved,
+            hazards_escalated,
         ]
     )
 
@@ -387,6 +453,9 @@ def diff_snapshots(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
             "tokens_added": len(added_tokens),
             "tokens_removed": len(removed_tokens),
             "tokens_changed": len(changed_tokens),
+            "hazards_added": len(hazards_added),
+            "hazards_resolved": len(hazards_resolved),
+            "hazards_escalated": len(hazards_escalated),
         },
         "pages": {
             "added": added_pages,
@@ -404,6 +473,11 @@ def diff_snapshots(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
             "added": added_tokens,
             "removed": removed_tokens,
             "changed": changed_tokens,
+        },
+        "hazards": {
+            "added": hazards_added,
+            "resolved": hazards_resolved,
+            "escalated": hazards_escalated,
         },
     }
 
@@ -460,6 +534,7 @@ def format_changelog_markdown(diff: dict[str, Any]) -> str:
         f"- Pages: +{s.get('pages_added', 0)} added, ~{s.get('pages_modified', 0)} modified, -{s.get('pages_removed', 0)} removed",
         f"- API Surface: {s.get('api_version_bumps', 0)} version bump(s), +{s.get('api_symbols_added', 0)}/-{s.get('api_symbols_removed', 0)} symbols, {s.get('api_opt_in_changes', 0)} opt-in change(s), {s.get('api_signature_changes', 0)} signature change(s)",
         f"- Tokens: +{s.get('tokens_added', 0)} added, ~{s.get('tokens_changed', 0)} changed, -{s.get('tokens_removed', 0)} removed",
+        f"- Hazards: +{s.get('hazards_added', 0)} added, -{s.get('hazards_resolved', 0)} resolved, !{s.get('hazards_escalated', 0)} severity change(s)",
     ]
     if diff.get("note"):
         lines.extend(["", f"> {diff['note']}"])
@@ -519,6 +594,22 @@ def format_changelog_markdown(diff: dict[str, Any]) -> str:
                 lines.append(f"  - [{sec['status']}] `{sec['heading']}`")
                 for dl in sec.get("diff_lines", [])[:6]:
                     lines.append(f"    {dl}")
+
+    hazards = diff.get("hazards", {})
+    if hazards.get("added") or hazards.get("resolved") or hazards.get("escalated"):
+        lines.extend(["", "## Upstream Hazard Changes"])
+        for h in hazards.get("added", []):
+            vers = ", ".join(f"{k} {v}" for k, v in (h.get("detected_versions") or {}).items())
+            ver_part = f" ({vers})" if vers else ""
+            lines.append(f"- + [{str(h.get('severity', '')).upper()}] `{h['id']}` — {h.get('title', '')}{ver_part}")
+        for h in hazards.get("resolved", []):
+            vers = ", ".join(f"{k} {v}" for k, v in (h.get("resolved_in") or {}).items())
+            ver_part = f" (resolved in {vers})" if vers else ""
+            lines.append(f"- - [RESOLVED] `{h['id']}` — {h.get('title', '')}{ver_part}")
+        for h in hazards.get("escalated", []):
+            lines.append(
+                f"- ! `{h['id']}` ({h.get('old_severity', '')} -> {h.get('new_severity', '')}) — {h.get('title', '')}"
+            )
 
     return "\n".join(lines)
 

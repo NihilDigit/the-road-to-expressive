@@ -43,12 +43,14 @@ When using this repository as a reference for building Compose Multiplatform or 
    rtx source TabRowDefaults.PrimaryIndicator
    rtx source SkiaLayer --artifact skiko
    ```
-5. **Verify Tokens, Copy & Engineering Handbooks (`rtx token`, `rtx copy`, `rtx search`)**:
+5. **Verify Tokens, Copy, Upstream Hazards & Engineering Handbooks (`rtx token`, `rtx copy`, `rtx hazards`, `rtx search`)**:
    ```bash
    rtx token MotionScheme largeIncreased displayLargeEmphasized
    rtx copy "sentence case title case"
+   rtx hazards
    rtx search "Direct3DRenderer FrameDriver" --layer knowledge
    ```
+   *(Note: `rtx component`, `rtx api`, `rtx source`, `rtx spec`, and `rtx search` automatically inject `[!UPSTREAM HAZARD]` advisories from `.corpus/hazards.json` when querying affected symbols or topics.)*
 
 > **Swarm / Subagent Propagation**: Whenever spawning a worker or subagent that touches UI, layouts, navigation, settings, or Compose/Skiko code, include in its `brief`: `Load the expressive-ui skill first and run rtx spec / rtx component / rtx source before writing UI code.`
 

@@ -138,6 +138,7 @@ Add `--json` to query and status commands for structured machine-readable output
 | `rtx api <queries...> [--target common\|android\|desktop\|ios] [--diff]` | Batch-query bytecode-verified AndroidX vs. JetBrains CMP signatures, Kotlin default parameter values, `@Experimental*` opt-ins, and Maven versions (`--diff` highlights deltas) |
 | `rtx token <queries...> [--category <cat>]` | Batch-query M3 Expressive color roles, 10-step `Shapes`, `*Emphasized` typography, and `MotionScheme` spring constants |
 | `rtx copy <topic>` | Query Material UX writing, AP Style mechanics, platform writing guides, and CJK UI copy rules |
+| `rtx hazards [--all] [--severity <lvl>]` | List source-verified active/resolved upstream Compose/M3/Skiko hazards, evidence, and workarounds (also auto-injected as `[!UPSTREAM HAZARD]` into `component`/`api`/`source`/`spec`/`search`) |
 | `rtx search "<query>" [--layer knowledge\|mirror\|api\|tokens] [--source <id>] [--limit N]` | Fast BM25 FTS5 search returning exact file paths, line numbers, source URLs, and clean snippets |
 
 Examples:

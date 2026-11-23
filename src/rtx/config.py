@@ -37,6 +37,14 @@ class RepoPaths:
         return self.corpus_dir / "index.db"
 
     @property
+    def hazards_file(self) -> Path:
+        return self.corpus_dir / "hazards.json"
+
+    @property
+    def hazard_rules_file(self) -> Path:
+        return self.manifests_dir / "hazards.json"
+
+    @property
     def sources_dir(self) -> Path:
         return self.root / "sources"
 

@@ -29,6 +29,8 @@ class IndexStats:
     design_tokens: int
     built_at: str
     kotlin_sources: int = 0
+    active_hazards: int = 0
+    resolved_hazards: int = 0
 
 
 def _create_schema(conn: sqlite3.Connection) -> None:
@@ -759,6 +761,13 @@ def build_index(paths: RepoPaths | None = None) -> IndexStats:
         conn.execute("INSERT INTO tokens_fts(tokens_fts) VALUES('rebuild')")
         conn.execute("INSERT INTO kotlin_sources_fts(kotlin_sources_fts) VALUES('rebuild')")
 
+        from rtx.hazards import scan_and_save_hazards
+
+        hazard_payload = scan_and_save_hazards(repo)
+        hazard_summary = hazard_payload.get("summary") or {}
+        active_hazards = int(hazard_summary.get("active", 0))
+        resolved_hazards = int(hazard_summary.get("resolved", 0))
+
         built_at = utc_now_iso()
         conn.executemany(
             "INSERT INTO index_meta (key, value) VALUES (?, ?)",
@@ -771,6 +780,8 @@ def build_index(paths: RepoPaths | None = None) -> IndexStats:
                 ("api_versions", str(api_version_count)),
                 ("design_tokens", str(token_count)),
                 ("kotlin_sources", str(kotlin_source_count)),
+                ("active_hazards", str(active_hazards)),
+                ("resolved_hazards", str(resolved_hazards)),
             ],
         )
         conn.commit()
@@ -788,4 +799,6 @@ def build_index(paths: RepoPaths | None = None) -> IndexStats:
         design_tokens=token_count,
         built_at=built_at,
         kotlin_sources=kotlin_source_count,
+        active_hazards=active_hazards,
+        resolved_hazards=resolved_hazards,
     )

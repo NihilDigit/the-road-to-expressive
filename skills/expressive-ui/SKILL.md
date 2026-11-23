@@ -1,6 +1,6 @@
 ---
 name: expressive-ui
-description: Query the local Road to Expressive corpus via bare `rtx` commands (`rtx spec`, `rtx component`, `rtx api`, `rtx source`, `rtx token`, `rtx copy`, `rtx search`) for Material 3 Expressive official design specs & tokens, upstream Compose Multiplatform / AndroidX / Skiko Kotlin source & default parameters, Gradle Compose BOM / CMP dual-target version unification, Skiko native GPU surface interop (`Direct3DRenderer`, `FrameDriver`, D3D11/Metal), ProGuard / JDK AOT rules, adaptive layouts, multi-input patterns, cross-platform HIG (Apple/Windows/GNOME/KDE), and UX writing / AP Style rules. Use whenever designing, reviewing, upgrading, or implementing Compose UI, Gradle Compose dependencies, desktop/iOS runtime interop, adaptive layouts, design tokens, or UI copy.
+description: Query the local Road to Expressive corpus via bare `rtx` commands (`rtx spec`, `rtx component`, `rtx api`, `rtx source`, `rtx hazards`, `rtx token`, `rtx copy`, `rtx search`) for Material 3 Expressive official design specs & tokens, source-verified upstream Compose/M3/Skiko hazards & workarounds, upstream Compose Multiplatform / AndroidX / Skiko Kotlin source & default parameters, Gradle Compose BOM / CMP dual-target version unification, Skiko native GPU surface interop (`Direct3DRenderer`, `FrameDriver`, D3D11/Metal), ProGuard / JDK AOT rules, adaptive layouts, multi-input patterns, cross-platform HIG (Apple/Windows/GNOME/KDE), and UX writing / AP Style rules. Use whenever designing, reviewing, upgrading, or implementing Compose UI, Gradle Compose dependencies, desktop/iOS runtime interop, adaptive layouts, design tokens, or UI copy.
 ---
 
 # Expressive UI Corpus Skill (`rtx`)
@@ -115,6 +115,20 @@ rtx source SearchBar DockedSearchBar --limit 3 --context-lines 2
 ```
 
 Use `--artifact <filter>` (e.g., `cmp-material3`, `androidx-material3`, `foundation`, `ui`, `navigation3`, `skiko`), `--max-lines N`, or `--json` when needed.
+
+### 3. Source-Verified Upstream Hazards & Automatic Advisories (`rtx hazards`)
+
+During `rtx index` and `rtx sync`, deterministic probes scan the cached `*-sources.jar` files and record active/resolved upstream bugs and reflection ABI contracts in `.corpus/hazards.json` (auto-expiring to `resolved` when an upstream upgrade fixes the bug).
+
+- **Automatic Query-Time Injection**: `rtx component`, `rtx api`, `rtx source`, `rtx spec`, and `rtx search` automatically append a `[!UPSTREAM HAZARD]` advisory block (and `"hazards": [...]` in `--json`) whenever a queried component, symbol, or topic matches an active hazard — zero false positives on unaffected components.
+- **Explicit Audit**: Inspect all active or resolved hazards, source evidence, and safe workarounds at any time:
+
+```bash
+rtx hazards                 # Active upstream hazards only
+rtx hazards --all           # Include resolved hazards verified as fixed in current jars
+rtx hazards --severity high # Filter by severity (high, medium, info)
+rtx hazards --json          # Structured JSON output
+```
 
 ---
 
