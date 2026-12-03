@@ -6,13 +6,13 @@
     "https://developer.gnome.org/hig/",
     "https://develop.kde.org/hig/"
   ],
-  "fetched_at": "2026-11-18T06:48:24Z",
-  "version": "2026-11-18T06:48:24Z",
+  "fetched_at": "2026-11-20T13:13:41Z",
+  "version": "2026-11-20T13:13:41Z",
   "page_count": 78,
   "markdown_count": 78,
   "page_error_count": 0,
   "page_skipped_count": 0,
-  "cache_hits": 78,
+  "cache_hits": 0,
   "assets_skipped": true,
   "asset_count": 0,
   "robots_checked": [

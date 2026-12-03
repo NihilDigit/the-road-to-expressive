@@ -2,7 +2,7 @@
   "source_id": "compose-multiplatform",
   "name": "Compose Multiplatform & KMP Official Documentation",
   "base_url": "https://kotlinlang.org",
-  "fetched_at": "2026-11-18T06:50:40Z",
+  "fetched_at": "2026-11-20T13:13:19Z",
   "page_count": 399,
   "asset_count": 0,
   "failed_count": 0,
@@ -17,5 +17,5 @@
     "Compose Multiplatform": 64,
     "Dokka API Reference": 267
   },
-  "notes": "Mirrored via HelpTOC.json + Dokka /api/compose-multiplatform/ sitemap in 38.9s. Pruned 0 stale pages."
+  "notes": "Mirrored via HelpTOC.json + Dokka /api/compose-multiplatform/ sitemap in 37.6s. Pruned 0 stale pages."
 }
