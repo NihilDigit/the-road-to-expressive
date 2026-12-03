@@ -171,11 +171,13 @@ def _create_schema(conn: sqlite3.Connection) -> None:
             end_line INTEGER NOT NULL,
             has_defaults INTEGER NOT NULL,
             kotlin_signature TEXT NOT NULL,
-            kdoc TEXT NOT NULL
+            kdoc TEXT NOT NULL,
+            source_id TEXT NOT NULL DEFAULT 'compose-maven-api'
         );
 
         CREATE INDEX idx_kotlin_sources_name ON kotlin_sources(lower(name));
         CREATE INDEX idx_kotlin_sources_qname ON kotlin_sources(lower(qualified_name));
+        CREATE INDEX idx_kotlin_sources_source_id ON kotlin_sources(source_id);
 
         CREATE VIRTUAL TABLE kotlin_sources_fts USING fts5(
             name,
@@ -310,6 +312,20 @@ def _as_str_list(value: Any) -> list[str]:
     return [str(value)]
 
 
+def _infer_ecosystem(group_id: str) -> str:
+    if group_id == "org.jetbrains.kotlinx" or group_id.startswith("org.jetbrains.kotlinx."):
+        return "kotlinx"
+    if group_id == "org.jetbrains.kotlin" or group_id.startswith("org.jetbrains.kotlin."):
+        return "kotlin"
+    if group_id == "io.ktor" or group_id.startswith("io.ktor."):
+        return "ktor"
+    if group_id == "com.squareup" or group_id.startswith("com.squareup."):
+        return "square"
+    if group_id == "org.jetbrains" or group_id.startswith("org.jetbrains."):
+        return "jetbrains"
+    return "androidx"
+
+
 def _extract_api_records(data: Any, source_file: str) -> tuple[list[tuple[Any, ...]], list[tuple[Any, ...]]]:
     """Flexibly extract API symbols and version pins from `manifests/api/*.json`."""
     symbols: list[tuple[Any, ...]] = []
@@ -354,7 +370,7 @@ def _extract_api_records(data: Any, source_file: str) -> tuple[list[tuple[Any, .
     def add_version(coord: str, obj: dict[str, Any], ecosystem: str = "") -> None:
         group_id = str(obj.get("group_id") or obj.get("group") or (coord.split(":")[0] if ":" in coord else ""))
         artifact_id = str(obj.get("artifact_id") or obj.get("artifact") or (coord.split(":")[1] if ":" in coord else coord))
-        eco = str(obj.get("ecosystem") or ecosystem or ("jetbrains" if group_id.startswith("org.jetbrains") else "androidx"))
+        eco = str(obj.get("ecosystem") or ecosystem or _infer_ecosystem(group_id))
         stable = str(obj.get("stable") or "")
         rc = str(obj.get("rc") or "")
         beta = str(obj.get("beta") or "")
@@ -430,7 +446,15 @@ def _extract_api_records(data: Any, source_file: str) -> tuple[list[tuple[Any, .
                     if coord:
                         add_version(coord, vobj)
 
-    for eco_key in ("androidx", "jetbrains", "compose_multiplatform"):
+    for eco_key in (
+        "androidx",
+        "jetbrains",
+        "compose_multiplatform",
+        "kotlin",
+        "kotlinx",
+        "ktor",
+        "square",
+    ):
         emap = data.get(eco_key)
         if isinstance(emap, dict):
             for coord, vobj in emap.items():
@@ -438,6 +462,16 @@ def _extract_api_records(data: Any, source_file: str) -> tuple[list[tuple[Any, .
                     add_version(coord, vobj, ecosystem=eco_key)
                 elif isinstance(vobj, str):
                     add_version(coord, {"latest": vobj}, ecosystem=eco_key)
+
+    ecosystems_map = data.get("ecosystems")
+    if isinstance(ecosystems_map, dict):
+        for eco_key, emap in ecosystems_map.items():
+            if isinstance(emap, dict):
+                for coord, vobj in emap.items():
+                    if isinstance(vobj, dict):
+                        add_version(coord, vobj, ecosystem=str(eco_key))
+                    elif isinstance(vobj, str):
+                        add_version(coord, {"latest": vobj}, ecosystem=str(eco_key))
 
     return symbols, versions
 
@@ -560,10 +594,11 @@ def _extract_token_records(data: Any, source_file: str) -> list[tuple[Any, ...]]
     return tokens
 
 
-def _extract_kotlin_source_records(data: Any) -> list[tuple[Any, ...]]:
-    """Extract Kotlin/Java source symbols from `.corpus/compose-maven-api/source-index.json`."""
+def _extract_kotlin_source_records(data: Any, default_source_id: str = "compose-maven-api") -> list[tuple[Any, ...]]:
+    """Extract Kotlin/Java source symbols from `.corpus/*/source-index.json`."""
     if not isinstance(data, dict):
         return []
+    top_source_id = str(data.get("source_id") or default_source_id)
     raw_symbols = data.get("symbols")
     if not isinstance(raw_symbols, list):
         return []
@@ -593,6 +628,7 @@ def _extract_kotlin_source_records(data: Any) -> list[tuple[Any, ...]]:
         has_defaults = 1 if item.get("has_defaults") else 0
         kotlin_signature = str(item.get("kotlin_signature") or "")
         kdoc = str(item.get("kdoc") or "")
+        source_id = str(item.get("source_id") or top_source_id or default_source_id)
         rows.append(
             (
                 name,
@@ -615,6 +651,7 @@ def _extract_kotlin_source_records(data: Any) -> list[tuple[Any, ...]]:
                 has_defaults,
                 kotlin_signature,
                 kdoc,
+                source_id,
             )
         )
     return rows
@@ -734,11 +771,10 @@ def build_index(paths: RepoPaths | None = None) -> IndexStats:
                     token_count += len(tokens)
 
         kotlin_source_count = 0
-        source_index_file = repo.corpus_dir / "compose-maven-api" / "source-index.json"
-        if source_index_file.is_file():
+        for src_id, source_index_file in repo.maven_source_index_files():
             try:
                 source_payload = json.loads(source_index_file.read_text(encoding="utf-8"))
-                kotlin_rows = _extract_kotlin_source_records(source_payload)
+                kotlin_rows = _extract_kotlin_source_records(source_payload, default_source_id=src_id)
                 if kotlin_rows:
                     conn.executemany(
                         """
@@ -746,14 +782,14 @@ def build_index(paths: RepoPaths | None = None) -> IndexStats:
                             name, owner, qualified_name, fq_package, kind, visibility,
                             is_composable, annotations, jar_name, artifact_key, coordinate,
                             version, platform, entry_path, kdoc_start_line, start_line,
-                            end_line, has_defaults, kotlin_signature, kdoc
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            end_line, has_defaults, kotlin_signature, kdoc, source_id
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         kotlin_rows,
                     )
-                    kotlin_source_count = len(kotlin_rows)
+                    kotlin_source_count += len(kotlin_rows)
             except Exception:
-                pass
+                continue
 
         # Populate external-content FTS5 tables
         conn.execute("INSERT INTO docs_fts(docs_fts) VALUES('rebuild')")

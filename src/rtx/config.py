@@ -15,6 +15,9 @@ EXPECTED_SOURCES: tuple[str, ...] = (
     "compose-android",
     "compose-multiplatform",
     "compose-maven-api",
+    "kotlin-docs",
+    "ktor-docs",
+    "kotlin-maven-api",
     "apple-hig",
     "windows-fluent",
     "linux-hig",
@@ -89,6 +92,33 @@ class RepoPaths:
 
     def source_committed_manifest(self, source_id: str) -> Path:
         return self.source_manifests_dir / f"{source_id}.json"
+
+    def maven_source_index_files(self) -> list[tuple[str, Path]]:
+        """Return sorted `(source_id, path)` pairs for all `.corpus/*/source-index.json` files."""
+        if not self.corpus_dir.is_dir():
+            return []
+        found: list[tuple[str, Path]] = []
+        for idx_path in sorted(self.corpus_dir.glob("*/source-index.json")):
+            if idx_path.is_file() and not idx_path.parent.name.startswith((".", "_")):
+                found.append((idx_path.parent.name, idx_path))
+        return found
+
+    def resolve_source_jar(self, jar_name: str, source_id: str = "") -> Path | None:
+        """Locate `<jar_name>` in `.corpus/<source_id>/sources/`, falling back across `.corpus/*/sources/`."""
+        clean_name = jar_name.strip()
+        if not clean_name or not self.corpus_dir.is_dir():
+            return None
+        if source_id:
+            preferred = self.corpus_dir / source_id / "sources" / clean_name
+            if preferred.is_file():
+                return preferred
+        for entry in sorted(self.corpus_dir.iterdir()):
+            if not entry.is_dir() or entry.name.startswith((".", "_")):
+                continue
+            candidate = entry / "sources" / clean_name
+            if candidate.is_file():
+                return candidate
+        return None
 
 
 @dataclass(frozen=True, slots=True)

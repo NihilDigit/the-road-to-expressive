@@ -1,0 +1,50 @@
+{
+  "source_id": "kotlin-maven-api",
+  "name": "Kotlin 2.x & Multiplatform Ecosystem Bytecode + Source Surface",
+  "base_url": "https://repo1.maven.org/maven2",
+  "fetched_at": "2026-12-03T15:33:32Z",
+  "page_count": 3,
+  "asset_count": 38,
+  "failed_count": 0,
+  "status": "ok",
+  "upstream_version": "kotlin=2.5.0 / coroutines=1.11.0 / serialization=1.13.0 / ktor=3.6.2 / okhttp=5.5.1",
+  "versions": {
+    "kt_stdlib": "2.5.0",
+    "coroutines_core": "1.11.0",
+    "coroutines_test": "1.11.0",
+    "serialization_core": "1.13.0",
+    "serialization_json": "1.13.0",
+    "kotlinx_io": "0.9.3",
+    "kotlinx_datetime": "0.8.0",
+    "ktor_client_core": "3.6.2",
+    "ktor_client_okhttp": "3.6.2",
+    "ktor_client_darwin": "3.6.2",
+    "okio": "3.18.2",
+    "okhttp": "5.5.1"
+  },
+  "sections": {
+    "versions": 1,
+    "api-reference": 1
+  },
+  "notes": "JDK javap bytecode verification across 11 JVM JARs + pure-Kotlin iOS source extraction for ktor-client-darwin; 1599 curated surface symbols (123 watchlist items); 27 upstream *-sources.jar archives indexed (38474 Kotlin/Java declarations).",
+  "coordinate_count": 12,
+  "watchlist_count": 123,
+  "symbol_count": 1599,
+  "source_jar_count": 27,
+  "source_symbol_count": 38474,
+  "modules_inspected": [
+    "kt-stdlib",
+    "coroutines-core",
+    "coroutines-test",
+    "serialization-core",
+    "serialization-json",
+    "kotlinx-io",
+    "kotlinx-datetime",
+    "ktor-client-core",
+    "ktor-client-okhttp",
+    "ktor-client-darwin",
+    "okio",
+    "okhttp"
+  ],
+  "failures": []
+}

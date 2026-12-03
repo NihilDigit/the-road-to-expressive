@@ -1,0 +1,35 @@
+{
+  "source_id": "kotlin-docs",
+  "name": "Kotlin Language & Official Libraries Documentation",
+  "base_url": "https://kotlinlang.org",
+  "fetched_at": "2026-12-03T15:28:46Z",
+  "page_count": 377,
+  "asset_count": 0,
+  "failed_count": 0,
+  "status": "ok",
+  "upstream_version": "Kotlin 2.5.0",
+  "versions": {
+    "kotlin_docs": "2.5.0",
+    "docs_build": "https://github.com/JetBrains/kotlin/releases/tag/v2.5.0"
+  },
+  "sections": {
+    "Home": 1,
+    "Get started": 1,
+    "Take Kotlin tour": 17,
+    "What's new in Kotlin": 2,
+    "Language guide": 48,
+    "Development": 60,
+    "Development tooling": 20,
+    "Interoperability": 32,
+    "Library guides": 79,
+    "API reference": 1,
+    "Build tools": 15,
+    "Compiler and plugins": 26,
+    "Kotlin evolution and roadmap": 45,
+    "Early access preview (EAP)": 2,
+    "Learning materials": 8,
+    "Other resources": 13,
+    "Official Library Supplements": 7
+  },
+  "notes": "Mirrored via kotlinlang.org/docs/HelpTOC.json + GitHub kotlinx supplements in 34.7s (skipped 7 upstream redirect stubs, pruned 0 stale pages)."
+}

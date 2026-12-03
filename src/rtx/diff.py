@@ -29,6 +29,21 @@ _BACKTICK_RE = re.compile(r"`([A-Za-z_][A-Za-z0-9_.]*)`")
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 
+_TRACKED_EXPERIMENTAL_ANNOTATIONS: tuple[str, ...] = (
+    "ExperimentalMaterial3ExpressiveApi",
+    "ExperimentalCoroutinesApi",
+    "ExperimentalSerializationApi",
+    "ExperimentalTime",
+    "ExperimentalUuidApi",
+    "ExperimentalAtomicApi",
+)
+
+_HISTORICAL_OPTIN_PROSE_RE = re.compile(
+    r"\b(?:graduated|previous(?:ly)?|legacy|removed|alpha|wasexperimental)\b"
+    r"|\b(?:before|prior\s+to)\s+(?:v?\d|kotlin\s+\d|compose\s+\d|ktor\s+\d|version\b)",
+    re.IGNORECASE,
+)
+
 
 def snapshot_path(paths: RepoPaths) -> Path:
     return paths.corpus_dir / "snapshot.json.gz"
@@ -751,33 +766,24 @@ def analyze_impact(paths: RepoPaths, diff: dict[str, Any] | None = None) -> Know
                     if sym_key in changed_symbols:
                         add_impact(rel, current_heading, line_no, changed_symbols[sym_key], ident)
 
-                    # Live opt-in staleness check when line explicitly pairs `@OptIn(ExperimentalMaterial3ExpressiveApi`
-                    # or `@ExperimentalMaterial3ExpressiveApi` with a non-annotation symbol
-                    if (
-                        not short.startswith("Experimental")
-                        and (
-                            "@OptIn(ExperimentalMaterial3ExpressiveApi" in line
-                            or "@ExperimentalMaterial3ExpressiveApi" in line
-                        )
-                        and not any(
-                            w in line.lower() for w in ("graduated", "previous", "legacy", "prior", "before", "removed", "alpha")
-                        )
-                    ):
+                    # Live opt-in staleness check when line explicitly pairs `@OptIn(Experimental...)`
+                    # or `@Experimental...` with a non-annotation symbol
+                    if not short.startswith("Experimental") and not _HISTORICAL_OPTIN_PROSE_RE.search(line):
                         entries = live_apis.get(short) or live_apis.get(ident) or []
                         non_ann = [e for e in entries if e.get("kind") != "annotation"]
-                        if non_ann and all(
-                            "ExperimentalMaterial3ExpressiveApi" not in " ".join(e.get("annotations", []))
-                            for e in non_ann
-                        ):
-                            advisories.append(
-                                {
-                                    "knowledge_file": rel,
-                                    "line": line_no,
-                                    "heading": current_heading,
-                                    "type": "graduated_opt_in_drift",
-                                    "detail": f"`{short}` no longer carries @ExperimentalMaterial3ExpressiveApi in manifests/api/",
-                                }
-                            )
+                        if non_ann:
+                            for exp_ann in _TRACKED_EXPERIMENTAL_ANNOTATIONS:
+                                if exp_ann in line and ("@OptIn(" in line or f"@{exp_ann}" in line):
+                                    if all(exp_ann not in " ".join(e.get("annotations", [])) for e in non_ann):
+                                        advisories.append(
+                                            {
+                                                "knowledge_file": rel,
+                                                "line": line_no,
+                                                "heading": current_heading,
+                                                "type": "graduated_opt_in_drift",
+                                                "detail": f"`{short}` no longer carries @{exp_ann} in manifests/api/",
+                                            }
+                                        )
 
                 if ident in live_tokens or short in live_tokens:
                     token_cites += 1

@@ -30,7 +30,17 @@ _HAZARD_SPEC_PAGE_MAP: dict[str, tuple[str, ...]] = {
     "m3-loading-indicator-reduced-motion": ("components/loading-indicator.md",),
 }
 
-# Multi-word phrase triggers for `rtx spec` / `rtx search` (require ALL words in a tuple to be present).
+_UI_SPEC_HAZARD_IDS = frozenset(
+    {
+        "m3-listitem-lookahead-baseline-npe",
+        "m3-tab-text-icon-baseline",
+        "cmp-desktop-subcompose-popup-disposal",
+        "skiko-desktop-interop-abi",
+        "m3-loading-indicator-reduced-motion",
+    }
+)
+
+# Multi-word phrase triggers for `rtx spec` / `rtx kt` / `rtx search` (require ALL words in a tuple to be present).
 _HAZARD_PHRASE_TRIGGERS: dict[str, tuple[tuple[str, ...], ...]] = {
     "m3-listitem-lookahead-baseline-npe": (
         ("list", "item", "lookahead"),
@@ -58,6 +68,46 @@ _HAZARD_PHRASE_TRIGGERS: dict[str, tuple[tuple[str, ...], ...]] = {
         ("loading", "indicator"),
         ("reduced", "motion", "loading"),
     ),
+    "ktor-okhttp-timeout-pool-split": (
+        ("okhttp", "timeout"),
+        ("okhttp", "connectionpool"),
+        ("okhttp", "dispatcher"),
+        ("ktor", "okhttp", "pool"),
+        ("ktor", "okhttp", "config"),
+    ),
+    "ktor-okhttp-cancelled-response-body-race": (
+        ("okhttp", "cancel"),
+        ("okhttp", "cancellation"),
+        ("okhttp", "race"),
+        ("okio", "segmentpool"),
+        ("bufferedsource", "close"),
+    ),
+    "ktor-client-unscoped-statement-buffering": (
+        ("httpstatement", "execute"),
+        ("ktor", "streaming"),
+        ("ktor", "bodyaschannel"),
+        ("prepareget", "execute"),
+        ("httpclient", "stream"),
+    ),
+    "kotlinx-io-readbytearray-short-eof": (
+        ("kotlinx", "io", "eof"),
+        ("source", "readbytearray"),
+        ("buffer", "readbytearray"),
+        ("rawsource", "eof"),
+    ),
+    "coroutines-timeout-cancellation-swallowing": (
+        ("timeout", "cancellation"),
+        ("withtimeout", "cancellation"),
+        ("runcatching", "cancellation"),
+        ("runcatching", "coroutine"),
+        ("runcatching", "coroutines"),
+    ),
+    "kotlinx-datetime-stdlib-instant-split": (
+        ("datetime", "instant"),
+        ("stdlib", "instant"),
+        ("kotlin", "time", "instant"),
+        ("kotlinx", "datetime"),
+    ),
 }
 
 # Broad artifact/ecosystem names that should not trigger unrelated symbol-level advisories in `rtx api`.
@@ -73,19 +123,30 @@ _BROAD_API_QUERIES = frozenset(
         "cmp",
         "compose",
         "common",
+        "kotlin",
+        "kotlinx",
+        "stdlib",
+        "coroutines",
+        "serialization",
+        "ktor",
+        "io",
+        "square",
+        "okhttp",
+        "okio",
     }
 )
 
 
 @dataclass(frozen=True, slots=True)
 class JarSource:
-    """Resolved cached `*-sources.jar` entry in `.corpus/compose-maven-api/sources/`."""
+    """Resolved cached `*-sources.jar` entry in `.corpus/*/sources/`."""
 
     artifact_key: str
     version: str
     jar_name: str
     path: Path
     coordinate: str = ""
+    source_id: str = "compose-maven-api"
 
 
 def _version_sort_key(version: str) -> tuple[tuple[int, int, str], ...]:
@@ -104,84 +165,148 @@ def _version_sort_key(version: str) -> tuple[tuple[int, int, str], ...]:
 
 
 def _discover_source_jars(paths: RepoPaths) -> dict[str, JarSource]:
-    """Discover cached `*-sources.jar` archives keyed by `artifact_key` (e.g. `cmp-material3`, `cmp-ui`)."""
-    maven_dir = paths.corpus_dir / "compose-maven-api"
-    sources_dir = maven_dir / "sources"
-    if not sources_dir.is_dir():
+    """Discover cached `*-sources.jar` archives across all `.corpus/*/sources/` directories."""
+    if not paths.corpus_dir.is_dir():
         return {}
 
     jars: dict[str, JarSource] = {}
 
-    # 1. Preferred metadata from `metadata/source-cache.json`
-    cache_file = maven_dir / "metadata" / "source-cache.json"
-    if cache_file.is_file():
-        try:
-            raw = json.loads(cache_file.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                for key, item in raw.items():
-                    if not isinstance(item, dict):
-                        continue
-                    jar_name = str(item.get("jar_name") or "")
-                    if not jar_name:
-                        continue
-                    jar_path = sources_dir / jar_name
-                    if not jar_path.is_file():
-                        continue
-                    art_key = str(item.get("artifact_key") or key)
-                    ver = str(item.get("version") or "")
-                    coord = str(item.get("coordinate") or "")
-                    jars[art_key] = JarSource(
-                        artifact_key=art_key,
-                        version=ver,
-                        jar_name=jar_name,
-                        path=jar_path,
-                        coordinate=coord,
-                    )
-        except Exception:
-            pass
+    def _put_jar(cand: JarSource, *, overwrite_only_if_newer: bool = False) -> None:
+        existing = jars.get(cand.artifact_key)
+        if existing is None:
+            jars[cand.artifact_key] = cand
+            return
+        if not overwrite_only_if_newer:
+            if _version_sort_key(cand.version) >= _version_sort_key(existing.version):
+                jars[cand.artifact_key] = cand
+        elif _version_sort_key(cand.version) > _version_sort_key(existing.version):
+            jars[cand.artifact_key] = cand
 
-    # 2. Fallback metadata from `source-index.json`
-    source_index = maven_dir / "source-index.json"
-    if source_index.is_file():
-        try:
-            raw_idx = json.loads(source_index.read_text(encoding="utf-8"))
-            idx_jars = raw_idx.get("jars") if isinstance(raw_idx, dict) else None
-            if isinstance(idx_jars, dict):
-                for jname, item in idx_jars.items():
-                    if not isinstance(item, dict):
-                        continue
-                    jar_path = sources_dir / str(item.get("jar_name") or jname)
-                    if not jar_path.is_file():
-                        continue
-                    art_key = str(item.get("artifact_key") or "")
-                    ver = str(item.get("version") or "")
-                    if art_key and art_key not in jars:
-                        jars[art_key] = JarSource(
-                            artifact_key=art_key,
-                            version=ver,
-                            jar_name=jar_path.name,
-                            path=jar_path,
-                            coordinate=str(item.get("coordinate") or ""),
-                        )
-        except Exception:
-            pass
-
-    # 3. Direct directory scan so synthetic/unregistered jars work without extra metadata
-    for jar_path in sorted(sources_dir.glob("*-sources.jar")):
-        m = _JAR_NAME_RE.match(jar_path.name)
-        if not m:
+    for maven_dir in sorted(paths.corpus_dir.iterdir()):
+        if not maven_dir.is_dir() or maven_dir.name.startswith((".", "_")):
             continue
-        art_key, ver = m.group(1), m.group(2)
-        existing = jars.get(art_key)
-        if existing is None or _version_sort_key(ver) > _version_sort_key(existing.version):
-            jars[art_key] = JarSource(
-                artifact_key=art_key,
-                version=ver,
-                jar_name=jar_path.name,
-                path=jar_path,
+        sources_dir = maven_dir / "sources"
+        if not sources_dir.is_dir():
+            continue
+        src_id = maven_dir.name
+
+        # 1. Preferred metadata from `metadata/source-cache.json`
+        cache_file = maven_dir / "metadata" / "source-cache.json"
+        if cache_file.is_file():
+            try:
+                raw = json.loads(cache_file.read_text(encoding="utf-8"))
+                if isinstance(raw, dict):
+                    for key, item in raw.items():
+                        if not isinstance(item, dict):
+                            continue
+                        jar_name = str(item.get("jar_name") or "")
+                        if not jar_name:
+                            continue
+                        jar_path = sources_dir / jar_name
+                        if not jar_path.is_file():
+                            continue
+                        art_key = str(item.get("artifact_key") or key)
+                        ver = str(item.get("version") or "")
+                        coord = str(item.get("coordinate") or "")
+                        _put_jar(
+                            JarSource(
+                                artifact_key=art_key,
+                                version=ver,
+                                jar_name=jar_name,
+                                path=jar_path,
+                                coordinate=coord,
+                                source_id=src_id,
+                            )
+                        )
+            except Exception:
+                pass
+
+        # 2. Fallback metadata from `source-index.json`
+        source_index = maven_dir / "source-index.json"
+        if source_index.is_file():
+            try:
+                raw_idx = json.loads(source_index.read_text(encoding="utf-8"))
+                idx_jars = raw_idx.get("jars") if isinstance(raw_idx, dict) else None
+                if isinstance(idx_jars, dict):
+                    for jname, item in idx_jars.items():
+                        if not isinstance(item, dict):
+                            continue
+                        jar_path = sources_dir / str(item.get("jar_name") or jname)
+                        if not jar_path.is_file():
+                            continue
+                        art_key = str(item.get("artifact_key") or "")
+                        ver = str(item.get("version") or "")
+                        if art_key:
+                            _put_jar(
+                                JarSource(
+                                    artifact_key=art_key,
+                                    version=ver,
+                                    jar_name=jar_path.name,
+                                    path=jar_path,
+                                    coordinate=str(item.get("coordinate") or ""),
+                                    source_id=src_id,
+                                ),
+                                overwrite_only_if_newer=True,
+                            )
+            except Exception:
+                pass
+
+        # 3. Direct directory scan so synthetic/unregistered jars work without extra metadata
+        for jar_path in sorted(sources_dir.glob("*-sources.jar")):
+            m = _JAR_NAME_RE.match(jar_path.name)
+            if not m:
+                continue
+            art_key, ver = m.group(1), m.group(2)
+            _put_jar(
+                JarSource(
+                    artifact_key=art_key,
+                    version=ver,
+                    jar_name=jar_path.name,
+                    path=jar_path,
+                    source_id=src_id,
+                ),
+                overwrite_only_if_newer=True,
             )
 
     return jars
+
+
+def _normalize_art_stem(key: str) -> str:
+    low = key.strip().lower()
+    for prefix in ("kt-", "kotlin-", "kotlinx-", "square-", "ktor-"):
+        if low.startswith(prefix) and prefix in ("kt-", "square-"):
+            low = low[len(prefix) :]
+    for suffix in ("-jvm", "-common", "-android", "-desktop"):
+        if low.endswith(suffix) and len(low) > len(suffix):
+            low = low[: -len(suffix)]
+    return low
+
+
+def _select_jars(jars: dict[str, JarSource], *candidates: str) -> list[JarSource]:
+    """Select matching `JarSource` items by exact `artifact_key`, normalized stem, or Maven artifactId."""
+    wanted_exact = {c.lower() for c in candidates}
+    wanted_norm = {_normalize_art_stem(c) for c in candidates}
+    out: list[JarSource] = []
+    seen_paths: set[Path] = set()
+    for key in candidates:
+        if key in jars and jars[key].path not in seen_paths:
+            seen_paths.add(jars[key].path)
+            out.append(jars[key])
+    for key, jar in sorted(jars.items()):
+        if jar.path in seen_paths:
+            continue
+        k_low = key.lower()
+        k_norm = _normalize_art_stem(key)
+        coord_art = jar.coordinate.split(":", 1)[1].lower() if ":" in jar.coordinate else ""
+        coord_norm = _normalize_art_stem(coord_art) if coord_art else ""
+        if (
+            k_low in wanted_exact
+            or k_norm in wanted_norm
+            or (coord_art and (coord_art in wanted_exact or coord_norm in wanted_norm))
+        ):
+            seen_paths.add(jar.path)
+            out.append(jar)
+    return out
 
 
 def _find_entry_lines(jar: JarSource, entry_suffix: str) -> tuple[str, list[str]] | None:
@@ -193,7 +318,7 @@ def _find_entry_lines(jar: JarSource, entry_suffix: str) -> tuple[str, list[str]
             for name in zf.namelist():
                 if name == suffix_norm or name.endswith("/" + suffix_norm) or name.endswith(suffix_norm):
                     chosen = name
-                    if "commonMain/" in name or "skikoMain/" in name or "awtMain/" in name:
+                    if any(seg in name for seg in ("commonMain/", "jvmMain/", "skikoMain/", "awtMain/")):
                         break
             if chosen is None:
                 return None
@@ -201,6 +326,21 @@ def _find_entry_lines(jar: JarSource, entry_suffix: str) -> tuple[str, list[str]
             return chosen, text.splitlines()
     except (zipfile.BadZipFile, OSError, KeyError):
         return None
+
+
+def _find_entries_by_suffixes(jar: JarSource, suffixes: Sequence[str]) -> list[tuple[str, list[str]]]:
+    """Return all `(entry_path, lines)` inside `jar` matching any of `suffixes`."""
+    results: list[tuple[str, list[str]]] = []
+    norm_suffixes = tuple(s.lstrip("/") for s in suffixes)
+    try:
+        with zipfile.ZipFile(jar.path, "r") as zf:
+            for name in zf.namelist():
+                if any(name == s or name.endswith("/" + s) or name.endswith(s) for s in norm_suffixes):
+                    text = zf.read(name).decode("utf-8", errors="replace")
+                    results.append((name, text.splitlines()))
+    except (zipfile.BadZipFile, OSError, KeyError):
+        return []
+    return results
 
 
 def _extract_brace_block(lines: list[str], start_idx: int) -> tuple[int, int]:
@@ -880,6 +1020,581 @@ def _probe_loading_indicator_reduced_motion(jars: dict[str, JarSource]) -> dict[
 
 
 # ---------------------------------------------------------------------------
+# Probe F: ktor-okhttp-timeout-pool-split
+# ---------------------------------------------------------------------------
+
+
+def _probe_ktor_okhttp_timeout_pool_split(jars: dict[str, JarSource]) -> dict[str, Any] | None:
+    okhttp_jars = _select_jars(jars, "ktor-client-okhttp")
+    if not okhttp_jars:
+        return None
+
+    checked: dict[str, str] = {}
+    vulnerable_versions: dict[str, str] = {}
+    evidence: list[dict[str, str]] = []
+
+    cache_re = re.compile(r"\bclientCache\b|\bcreateLRUCache\b")
+    create_fn_re = re.compile(r"\bfun\s+createOkHttpClient\s*\(")
+    config_apply_re = re.compile(r"\bconfig\.config\b|\.apply\s*\(\s*config\.config\s*\)")
+
+    for jar in okhttp_jars:
+        found = _find_entry_lines(jar, "io/ktor/client/engine/okhttp/OkHttpEngine.kt")
+        if found is None:
+            continue
+        entry, lines = found
+        checked[jar.artifact_key] = jar.version
+
+        cache_line: int | None = None
+        reapply_line: int | None = None
+
+        for idx, ln in enumerate(lines):
+            if cache_line is None and cache_re.search(ln):
+                cache_line = idx + 1
+            if create_fn_re.search(ln):
+                b_start, b_end = _extract_brace_block(lines, idx)
+                for j in range(b_start, b_end + 1):
+                    if config_apply_re.search(lines[j]):
+                        reapply_line = j + 1
+                        break
+
+        if cache_line is not None and reapply_line is not None:
+            vulnerable_versions[jar.artifact_key] = jar.version
+            evidence.append(_evidence(jar, entry, cache_line, lines[cache_line - 1]))
+            evidence.append(_evidence(jar, entry, reapply_line, lines[reapply_line - 1]))
+
+    if not checked:
+        return None
+
+    is_active = bool(vulnerable_versions)
+    return {
+        "id": "ktor-okhttp-timeout-pool-split",
+        "severity": "high",
+        "status": "active" if is_active else "resolved",
+        "detected_versions": vulnerable_versions if is_active else {},
+        "resolved_in": {} if is_active else checked,
+        "affected_symbols": [
+            "OkHttpEngine",
+            "OkHttpConfig",
+            "HttpTimeoutConfig",
+        ],
+        "tags": [
+            "okhttpengine",
+            "okhttpconfig",
+            "ktor-okhttp",
+            "connectionpool",
+            "clientcache",
+        ],
+        "title": "Ktor OkHttpEngine per-timeout clientCache re-executes config {} block and splits ConnectionPool/Dispatcher",
+        "summary": (
+            "OkHttpEngine caches OkHttpClient instances per HttpTimeoutConfig in clientCache and invokes "
+            "createOkHttpClient(), which re-runs `config.config` on each new builder; instantiating `ConnectionPool()` "
+            "or `Dispatcher()` inside `engine { config { ... } }` leaks isolated pools per timeout variant."
+        ),
+        "source_evidence": evidence[:6],
+        "safe_workaround": (
+            "Build a single shared OkHttpClient (owning one ConnectionPool and Dispatcher) and assign "
+            "`engine { preconfigured = sharedOkHttpClient }`, or hoist ConnectionPool / Dispatcher instances outside "
+            "`engine { config { ... } }` so per-timeout client clones share the same pools."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Probe G: ktor-okhttp-cancelled-response-body-race
+# ---------------------------------------------------------------------------
+
+
+def _probe_ktor_okhttp_cancelled_response_body_race(jars: dict[str, JarSource]) -> dict[str, Any] | None:
+    okhttp_jars = _select_jars(jars, "ktor-client-okhttp")
+    if not okhttp_jars:
+        return None
+    okio_jars = _select_jars(jars, "okio", "okio-jvm")
+
+    checked: dict[str, str] = {}
+    vulnerable_versions: dict[str, str] = {}
+    evidence: list[dict[str, str]] = []
+
+    for jar in okhttp_jars:
+        entries = _find_entries_by_suffixes(
+            jar,
+            (
+                "io/ktor/client/engine/okhttp/OkUtils.kt",
+                "io/ktor/client/engine/okhttp/OkHttpCallback.kt",
+                "io/ktor/client/engine/okhttp/OkHttpEngine.kt",
+            ),
+        )
+        if not entries:
+            continue
+        checked[jar.artifact_key] = jar.version
+        jar_vuln = False
+
+        for entry, lines in entries:
+            joined = "\n".join(lines)
+            # Check callback cancellation race in OkUtils / OkHttpCallback
+            for idx, ln in enumerate(lines):
+                if "fun onResponse(" in ln:
+                    b_start, b_end = _extract_brace_block(lines, idx)
+                    body = "\n".join(lines[b_start : b_end + 1])
+                    has_cas_handoff = any(
+                        tok in body or tok in joined
+                        for tok in ("AtomicReference", "AtomicInteger", "AtomicBoolean", "compareAndSet")
+                    )
+                    closes_on_cancel = "response.close()" in body and (
+                        "onCancellation" in body or re.search(r"resume\s*\(\s*response\s*[,{]", body) is not None
+                    )
+                    if "resume(" in body and not (has_cas_handoff or closes_on_cancel):
+                        jar_vuln = True
+                        for j in range(b_start, b_end + 1):
+                            if "resume(" in lines[j] or "isCanceled" in lines[j]:
+                                evidence.append(_evidence(jar, entry, j + 1, lines[j]))
+                                break
+                        break
+
+            # Also inspect BufferedSource streaming reader in OkHttpEngine.kt
+            if entry.endswith("OkHttpEngine.kt"):
+                for idx, ln in enumerate(lines):
+                    if "toByteReadChannel" in ln or ("BufferedSource" in ln and "fun " in ln):
+                        b_start, b_end = _extract_brace_block(lines, idx)
+                        body = "\n".join(lines[b_start : b_end + 1])
+                        has_close_guard = any(
+                            tok in body
+                            for tok in ("AtomicBoolean", "AtomicReference", "synchronized", "Mutex", "compareAndSet")
+                        )
+                        if ("use" in body or "close()" in body or "read(" in body) and not has_close_guard:
+                            jar_vuln = True
+                            evidence.append(_evidence(jar, entry, idx + 1, ln))
+                            break
+
+        if jar_vuln:
+            vulnerable_versions[jar.artifact_key] = jar.version
+
+    if not checked:
+        return None
+
+    for ojar in okio_jars:
+        okio_entries = _find_entries_by_suffixes(
+            ojar,
+            (
+                "okio/internal/RealBufferedSource.kt",
+                "okio/RealBufferedSource.kt",
+                "okio/SegmentPool.kt",
+            ),
+        )
+        if not okio_entries:
+            continue
+        checked[ojar.artifact_key] = ojar.version
+        okio_unsync_close = False
+        for entry, lines in okio_entries:
+            if entry.endswith("RealBufferedSource.kt"):
+                for idx, ln in enumerate(lines):
+                    if "fun close()" in ln or "commonClose()" in ln:
+                        b_start, b_end = _extract_brace_block(lines, idx)
+                        body = "\n".join(lines[b_start : b_end + 1])
+                        if "buffer.clear()" in body and "synchronized" not in body and "Lock" not in body:
+                            okio_unsync_close = True
+                            evidence.append(_evidence(ojar, entry, idx + 1, ln))
+                            break
+            elif entry.endswith("SegmentPool.kt"):
+                for idx, ln in enumerate(lines):
+                    if "fun recycle(" in ln:
+                        evidence.append(_evidence(ojar, entry, idx + 1, ln))
+                        break
+        if okio_unsync_close and vulnerable_versions:
+            vulnerable_versions[ojar.artifact_key] = ojar.version
+
+    is_active = bool(vulnerable_versions)
+    return {
+        "id": "ktor-okhttp-cancelled-response-body-race",
+        "severity": "high",
+        "status": "active" if is_active else "resolved",
+        "detected_versions": vulnerable_versions if is_active else {},
+        "resolved_in": {} if is_active else checked,
+        "affected_symbols": [
+            "OkHttpCallback",
+            "RealBufferedSource",
+            "SegmentPool",
+            "BufferedSource",
+        ],
+        "tags": [
+            "okhttpcallback",
+            "realbufferedsource",
+            "segmentpool",
+            "bufferedsource",
+            "responsebody-race",
+        ],
+        "title": "Ktor OkHttp callback cancellation window & non-thread-safe Okio RealBufferedSource.close() SegmentPool race",
+        "summary": (
+            "OkHttp asynchronous callbacks can deliver a Response concurrently with coroutine cancellation while "
+            "Okio RealBufferedSource is not safe for concurrent read() + asynchronous close() across threads, "
+            "risking leaked ResponseBody sockets or double-recycled Segment corruption in global SegmentPool."
+        ),
+        "source_evidence": evidence[:6],
+        "safe_workaround": (
+            "Use a 3-state CAS handoff (IN_FLIGHT -> DELIVERED | CANCELLED) in Call.enqueue callbacks so late "
+            "onResponse closes ResponseBody immediately when cancelled, and never call BufferedSource.close() "
+            "asynchronously while another thread is reading—call Call.cancel() and let the reader thread close in finally."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Probe H: ktor-client-unscoped-statement-buffering
+# ---------------------------------------------------------------------------
+
+
+def _probe_ktor_client_unscoped_statement_buffering(jars: dict[str, JarSource]) -> dict[str, Any] | None:
+    core_jars = _select_jars(jars, "ktor-client-core")
+    if not core_jars:
+        return None
+
+    checked: dict[str, str] = {}
+    vulnerable_versions: dict[str, str] = {}
+    evidence: list[dict[str, str]] = []
+
+    unscoped_exec_re = re.compile(r"\bsuspend\s+fun\s+execute\s*\(\s*\)\s*:\s*HttpResponse\b")
+
+    for jar in core_jars:
+        found = _find_entry_lines(jar, "io/ktor/client/statement/HttpStatement.kt")
+        if found is None:
+            continue
+        entry, lines = found
+        checked[jar.artifact_key] = jar.version
+
+        exec_line: int | None = None
+        exec_deprecated = False
+        save_line: int | None = None
+
+        for idx, ln in enumerate(lines):
+            if unscoped_exec_re.search(ln):
+                exec_line = idx + 1
+                header_ctx = "\n".join(lines[max(0, idx - 6) : idx + 1])
+                if "@Deprecated" in header_ctx:
+                    exec_deprecated = True
+                if "fetchResponse" in ln or ".save(" in ln:
+                    save_line = save_line or (idx + 1)
+                else:
+                    b_start, b_end = _extract_brace_block(lines, idx)
+                    for j in range(b_start, b_end + 1):
+                        if "fetchResponse" in lines[j] or ".save(" in lines[j]:
+                            save_line = save_line or (j + 1)
+                            break
+            if ".save()" in ln and save_line is None:
+                save_line = idx + 1
+
+        if exec_line is not None and not exec_deprecated and save_line is not None:
+            vulnerable_versions[jar.artifact_key] = jar.version
+            evidence.append(_evidence(jar, entry, exec_line, lines[exec_line - 1]))
+            if save_line != exec_line:
+                evidence.append(_evidence(jar, entry, save_line, lines[save_line - 1]))
+
+    if not checked:
+        return None
+
+    is_active = bool(vulnerable_versions)
+    return {
+        "id": "ktor-client-unscoped-statement-buffering",
+        "severity": "high",
+        "status": "active" if is_active else "resolved",
+        "detected_versions": vulnerable_versions if is_active else {},
+        "resolved_in": {} if is_active else checked,
+        "affected_symbols": [
+            "HttpStatement",
+            "fetchResponse",
+            "prepareGet",
+            "preparePost",
+            "prepareRequest",
+            "bodyAsChannel",
+        ],
+        "tags": [
+            "httpstatement",
+            "prepareget",
+            "bodyaschannel",
+            "fetchresponse",
+        ],
+        "title": "Unscoped HttpStatement.execute() / client.get() buffers entire response payload in memory via save()",
+        "summary": (
+            "No-block `HttpStatement.execute(): HttpResponse` (and convenience `client.get(...)`) delegates to "
+            "`fetchResponse()`, which calls `response.save()` to eagerly read the entire ByteReadChannel into RAM "
+            "before returning, causing OutOfMemoryError on large media or file downloads."
+        ),
+        "source_evidence": evidence[:6],
+        "safe_workaround": (
+            "Stream large responses exclusively via scoped `client.prepareGet(url).execute { response -> "
+            "val channel = response.bodyAsChannel(); ... }` so bytes are consumed incrementally without heap buffering."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Probe I: kotlinx-io-readbytearray-short-eof
+# ---------------------------------------------------------------------------
+
+
+def _probe_kotlinx_io_readbytearray_short_eof(jars: dict[str, JarSource]) -> dict[str, Any] | None:
+    io_jars = _select_jars(jars, "kotlinx-io-core")
+    if not io_jars:
+        return None
+
+    checked: dict[str, str] = {}
+    vulnerable_versions: dict[str, str] = {}
+    evidence: list[dict[str, str]] = []
+
+    decl_re = re.compile(r"\bfun\s+(?:Source\.)?readByteArray\s*\(\s*byteCount\s*:\s*Int\s*\)")
+
+    for jar in io_jars:
+        entries = _find_entries_by_suffixes(
+            jar,
+            (
+                "kotlinx/io/Sources.kt",
+                "kotlinx/io/Source.kt",
+                "kotlinx/io/RealSource.kt",
+            ),
+        )
+        if not entries:
+            continue
+        checked[jar.artifact_key] = jar.version
+        jar_vuln = False
+
+        for entry, lines in entries:
+            joined = "\n".join(lines)
+            for idx, ln in enumerate(lines):
+                if decl_re.search(ln):
+                    header_ctx = "\n".join(lines[max(0, idx - 5) : idx + 1])
+                    if "@Deprecated" in header_ctx:
+                        continue
+                    b_start, b_end = _extract_brace_block(lines, idx)
+                    body = "\n".join(lines[b_start : min(len(lines), b_end + 15)])
+                    throws_on_short = (
+                        "require(" in body
+                        or "EOFException" in body
+                        or ("readByteArrayImpl" in body and ("require(" in joined or "EOFException" in joined))
+                    )
+                    if throws_on_short:
+                        jar_vuln = True
+                        evidence.append(_evidence(jar, entry, idx + 1, ln))
+                        for j in range(b_start, min(len(lines), b_end + 12)):
+                            if j != idx and ("require(" in lines[j] or "EOFException" in lines[j]):
+                                evidence.append(_evidence(jar, entry, j + 1, lines[j]))
+                                break
+                        break
+            if jar_vuln:
+                break
+
+        if jar_vuln:
+            vulnerable_versions[jar.artifact_key] = jar.version
+
+    if not checked:
+        return None
+
+    is_active = bool(vulnerable_versions)
+    return {
+        "id": "kotlinx-io-readbytearray-short-eof",
+        "severity": "medium",
+        "status": "active" if is_active else "resolved",
+        "detected_versions": vulnerable_versions if is_active else {},
+        "resolved_in": {} if is_active else checked,
+        "affected_symbols": [
+            "readByteArray",
+            "RawSource",
+            "RawSink",
+        ],
+        "tags": [
+            "kotlinx-io",
+            "readbytearray",
+            "rawsource",
+            "eofexception",
+        ],
+        "title": "kotlinx-io Source.readByteArray(byteCount) throws EOFException when fewer than byteCount bytes remain",
+        "summary": (
+            "Unlike InputStream.readNBytes(n), `Source.readByteArray(byteCount: Int)` requires exact `byteCount` bytes "
+            "(via `require(byteCount.toLong())`) and throws `EOFException` at stream tail instead of returning a shorter array."
+        ),
+        "source_evidence": evidence[:6],
+        "safe_workaround": (
+            "For chunked/tail reads where fewer than `byteCount` bytes may remain before EOF, use "
+            "`source.readAtMostTo(buffer, byteCount)` in a loop until `-1` (or `source.request(byteCount)` before reading)."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Probe J: coroutines-timeout-cancellation-swallowing
+# ---------------------------------------------------------------------------
+
+
+def _probe_coroutines_timeout_cancellation_swallowing(jars: dict[str, JarSource]) -> dict[str, Any] | None:
+    coro_jars = _select_jars(jars, "kotlinx-coroutines-core", "coroutines-core")
+    if not coro_jars:
+        return None
+
+    checked: dict[str, str] = {}
+    vulnerable_versions: dict[str, str] = {}
+    evidence: list[dict[str, str]] = []
+
+    tce_re = re.compile(r"\bclass\s+TimeoutCancellationException\b")
+    super_cancel_re = re.compile(r":\s*[^{]*\bCancellationException\b")
+
+    for jar in coro_jars:
+        found = _find_entry_lines(jar, "kotlinx/coroutines/Timeout.kt")
+        if found is None:
+            continue
+        entry, lines = found
+        checked[jar.artifact_key] = jar.version
+
+        for idx, ln in enumerate(lines):
+            if tce_re.search(ln):
+                decl_window = " ".join(s.strip() for s in lines[idx : min(len(lines), idx + 8)])
+                if super_cancel_re.search(decl_window):
+                    vulnerable_versions[jar.artifact_key] = jar.version
+                    evidence.append(_evidence(jar, entry, idx + 1, ln))
+                    for j, wln in enumerate(lines):
+                        if "fun <T> withTimeout(" in wln:
+                            evidence.append(_evidence(jar, entry, j + 1, wln))
+                            break
+                break
+
+    if not checked:
+        return None
+
+    is_active = bool(vulnerable_versions)
+    return {
+        "id": "coroutines-timeout-cancellation-swallowing",
+        "severity": "high",
+        "status": "active" if is_active else "resolved",
+        "detected_versions": vulnerable_versions if is_active else {},
+        "resolved_in": {} if is_active else checked,
+        "affected_symbols": [
+            "TimeoutCancellationException",
+            "withTimeout",
+            "withTimeoutOrNull",
+        ],
+        "tags": [
+            "timeoutcancellationexception",
+            "withtimeout",
+            "withtimeoutornull",
+            "runcatching-cancellation",
+        ],
+        "title": "TimeoutCancellationException subclasses CancellationException (swallowed by runCatching / conflated with parent cancel)",
+        "summary": (
+            "In kotlinx.coroutines `Timeout.kt`, `TimeoutCancellationException` extends `CancellationException`: "
+            "wrapping `suspend` / `withTimeout` calls in `runCatching` silently swallows cancellation and breaks structured "
+            "concurrency, while generic `catch (e: CancellationException)` handlers must distinguish local timeouts from parent job cancellation."
+        ),
+        "source_evidence": evidence[:6],
+        "safe_workaround": (
+            "Use `withTimeoutOrNull(duration) { ... }` when timeout is a normal control-flow result; never wrap `suspend` calls "
+            "in bare `runCatching` without rethrowing cancellation (`currentCoroutineContext().ensureActive()` or `if (e is CancellationException) throw e`), "
+            "and catch `TimeoutCancellationException` before `CancellationException` when handling local timeouts."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Probe K: kotlinx-datetime-stdlib-instant-split
+# ---------------------------------------------------------------------------
+
+
+def _probe_kotlinx_datetime_stdlib_instant_split(jars: dict[str, JarSource]) -> dict[str, Any] | None:
+    stdlib_jars = _select_jars(jars, "kotlin-stdlib", "kotlin-stdlib-common")
+    datetime_jars = _select_jars(jars, "kotlinx-datetime")
+    if not stdlib_jars and not datetime_jars:
+        return None
+
+    checked: dict[str, str] = {}
+    vulnerable_versions: dict[str, str] = {}
+    evidence: list[dict[str, str]] = []
+
+    stdlib_has_instant = False
+    for sjar in stdlib_jars:
+        found = _find_entry_lines(sjar, "kotlin/time/Instant.kt")
+        if found is None:
+            continue
+        entry, lines = found
+        checked[sjar.artifact_key] = sjar.version
+        for idx, ln in enumerate(lines):
+            if re.search(r"\bclass\s+Instant\b", ln):
+                stdlib_has_instant = True
+                ann_window = "\n".join(lines[max(0, idx - 8) : idx + 1])
+                # Direct @ExperimentalTime (not graduated @WasExperimental(ExperimentalTime::class))
+                has_direct_exp = bool(
+                    re.search(r"@ExperimentalTime\b", ann_window)
+                )
+                if has_direct_exp:
+                    vulnerable_versions[sjar.artifact_key] = sjar.version
+                    evidence.append(_evidence(sjar, entry, idx + 1, ln))
+                break
+
+    for djar in datetime_jars:
+        dt_entries = _find_entries_by_suffixes(
+            djar,
+            (
+                "kotlinx/datetime/Instant.kt",
+                "kotlinx/datetime/DeprecatedInstant.kt",
+                "kotlinx/datetime/InstantJvm.kt",
+            ),
+        )
+        if not dt_entries:
+            continue
+        checked[djar.artifact_key] = djar.version
+        djar_vuln = False
+        for entry, lines in dt_entries:
+            for idx, ln in enumerate(lines):
+                if re.search(r"\bclass\s+Instant\b", ln):
+                    # Separate `kotlinx.datetime.Instant` class incompatible with `kotlin.time.Instant`
+                    djar_vuln = True
+                    evidence.append(_evidence(djar, entry, idx + 1, ln))
+                    break
+                if re.search(r"\btypealias\s+Instant\s*=\s*kotlin\.time\.Instant\b", ln):
+                    ann_window = "\n".join(lines[max(0, idx - 10) : idx + 1])
+                    if "@Deprecated" in ann_window or "DeprecatedInstant" in entry:
+                        djar_vuln = True
+                        evidence.append(_evidence(djar, entry, idx + 1, ln))
+                        break
+            if djar_vuln:
+                break
+        if djar_vuln:
+            vulnerable_versions[djar.artifact_key] = djar.version
+            if stdlib_has_instant:
+                for sjar in stdlib_jars:
+                    if sjar.artifact_key in checked:
+                        vulnerable_versions.setdefault(sjar.artifact_key, sjar.version)
+
+    if not checked:
+        return None
+
+    is_active = bool(vulnerable_versions)
+    return {
+        "id": "kotlinx-datetime-stdlib-instant-split",
+        "severity": "medium",
+        "status": "active" if is_active else "resolved",
+        "detected_versions": vulnerable_versions if is_active else {},
+        "resolved_in": {} if is_active else checked,
+        "affected_symbols": [
+            "Instant",
+            "kotlinx.datetime.Instant",
+            "kotlin.time.Instant",
+            "InstantIso8601Serializer",
+        ],
+        "tags": [
+            "kotlinx-datetime",
+            "instantiso8601serializer",
+            "kotlin-time-instant",
+        ],
+        "title": "kotlin.time.Instant vs kotlinx.datetime.Instant type/ABI split & serializer mismatch",
+        "summary": (
+            "`kotlin.time.Instant` (Kotlin stdlib) and `kotlinx.datetime.Instant` undergo a cross-version migration "
+            "(separate class in kotlinx-datetime 0.6.x vs deprecated typealias/bridge in 0.7.x and experimental opt-in "
+            "before graduation), causing ABI incompatibilities across transitive dependencies and serializer format drift."
+        ),
+        "source_evidence": evidence[:6],
+        "safe_workaround": (
+            "Standardize on `kotlin.time.Instant` across modules, align `kotlinx-datetime` >= 0.7.x with Kotlin >= 2.1.20+, "
+            "and specify explicit serializers (e.g. ISO-8601 `InstantSerializer` vs `InstantComponentSerializer`) on `@Serializable` fields."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Optional Declarative Rules Support (`manifests/hazards.json`)
 # ---------------------------------------------------------------------------
 
@@ -997,6 +1712,12 @@ def scan_hazards(paths: RepoPaths, *, previous: dict[str, Any] | None = None) ->
         _probe_desktop_subcompose_popup_disposal,
         _probe_skiko_desktop_interop_abi,
         _probe_loading_indicator_reduced_motion,
+        _probe_ktor_okhttp_timeout_pool_split,
+        _probe_ktor_okhttp_cancelled_response_body_race,
+        _probe_ktor_client_unscoped_statement_buffering,
+        _probe_kotlinx_io_readbytearray_short_eof,
+        _probe_coroutines_timeout_cancellation_swallowing,
+        _probe_kotlinx_datetime_stdlib_instant_split,
     )
 
     by_id: dict[str, dict[str, Any]] = {}
@@ -1096,8 +1817,13 @@ def load_hazards(paths: RepoPaths, *, auto_scan: bool = True) -> dict[str, Any]:
     if existing is not None:
         return existing
     if auto_scan:
-        sources_dir = paths.corpus_dir / "compose-maven-api" / "sources"
-        has_jars = sources_dir.is_dir() and any(sources_dir.glob("*-sources.jar"))
+        has_jars = paths.corpus_dir.is_dir() and any(
+            sdir.is_dir()
+            and not sdir.name.startswith((".", "_"))
+            and (sdir / "sources").is_dir()
+            and any((sdir / "sources").glob("*-sources.jar"))
+            for sdir in paths.corpus_dir.iterdir()
+        )
         if has_jars or paths.hazard_rules_file.is_file():
             return scan_and_save_hazards(paths)
     return {
@@ -1220,9 +1946,22 @@ def match_hazards(
     # For broad `rtx api material3` style queries, don't fire on arbitrary symbols returned in a 30-item dump
     is_broad_api = mode == "api" and q_low in _BROAD_API_QUERIES
 
+    _non_ui_hazard_ids = frozenset(
+        {
+            "ktor-okhttp-timeout-pool-split",
+            "ktor-okhttp-cancelled-response-body-race",
+            "ktor-client-unscoped-statement-buffering",
+            "kotlinx-io-readbytearray-short-eof",
+            "coroutines-timeout-cancellation-swallowing",
+            "kotlinx-datetime-stdlib-instant-split",
+        }
+    )
+
     matched: list[dict[str, Any]] = []
     for h in active_hazards:
         hid = str(h.get("id") or "")
+        if mode in ("spec", "component") and hid in _non_ui_hazard_ids:
+            continue
         h_syms = {str(s).lower() for s in (h.get("affected_symbols") or [])}
         h_tags = {str(t).lower() for t in (h.get("tags") or [])}
 
@@ -1257,11 +1996,11 @@ def match_hazards(
             elif q_low in h_tags and len(q_low) >= 4:
                 hit = True
 
-        elif not hit and mode in ("spec", "search"):
-            # Exact high-precision tag match (e.g. `skiko`, `listitem`, `subcomposelayout`, `loadingindicator`)
-            if q_tokens & h_tags:
+        elif not hit and mode in ("spec", "kt", "search"):
+            # Exact high-precision tag match (e.g. `skiko`, `listitem`, `kotlinx-io`, `ktor-okhttp`)
+            if q_tokens & h_tags or q_low in h_tags:
                 hit = True
-            # Multi-word phrase match (e.g. `loading` + `indicator`, `desktop` + `popup`)
+            # Multi-word phrase match (e.g. `loading` + `indicator`, `okhttp` + `timeout`, `runcatching` + `cancellation`)
             if not hit:
                 for phrase_words in _HAZARD_PHRASE_TRIGGERS.get(hid, ()):
                     if all(w in q_tokens for w in phrase_words):

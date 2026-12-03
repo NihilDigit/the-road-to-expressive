@@ -281,6 +281,7 @@ class KotlinSourceSymbol:
     has_defaults: bool = False
     kotlin_signature: str = ""
     kdoc: str = ""
+    source_id: str = "compose-maven-api"
 
 
 @dataclass(slots=True)

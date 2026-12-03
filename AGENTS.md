@@ -50,13 +50,27 @@ When using this repository as a reference for building Compose Multiplatform or 
    rtx hazards
    rtx search "Direct3DRenderer FrameDriver" --layer knowledge
    ```
-   *(Note: `rtx component`, `rtx api`, `rtx source`, `rtx spec`, and `rtx search` automatically inject `[!UPSTREAM HAZARD]` advisories from `.corpus/hazards.json` when querying affected symbols or topics.)*
+   *(Note: `rtx component`, `rtx api`, `rtx source`, `rtx spec`, `rtx kt`, and `rtx search` automatically inject `[!UPSTREAM HAZARD]` advisories from `.corpus/hazards.json` when querying affected symbols or topics.)*
 
-> **Swarm / Subagent Propagation**: Whenever spawning a worker or subagent that touches UI, layouts, navigation, settings, or Compose/Skiko code, include in its `brief`: `Load the expressive-ui skill first and run rtx spec / rtx component / rtx source before writing UI code.`
+## Querying Before Implementing Kotlin, SDK APIs, Coroutines, Serialization/IO & Ktor (`rtx kt` + `rtx source`)
 
-## Incremental Corpus Updates
+Whenever designing, explaining, reviewing, or writing Kotlin 2.x language constructs, library APIs, `kotlinx.coroutines`/`Flow`, `kotlinx.serialization`, `kotlinx-io`/`okio`, `kotlinx-datetime`, or Ktor Multiplatform Client code, query first-party mirrors (`kotlin-docs`, `ktor-docs`), Maven bytecode/version manifests (`kotlin-maven-api`), and `*-sources.jar` implementations instead of relying on memory:
 
-When updating upstream mirrors, Maven API / `*-sources.jar` indexes, or M3E tokens (see `skills/expressive-sync/SKILL.md`):
+```bash
+rtx kt "api guidelines backward compatibility" "explicit api mode"
+rtx kt "coroutines cancellation timeout" "runTest backgroundScope"
+rtx kt "json configuration coerceInputValues explicitNulls" --source kotlin-docs
+rtx kt "streaming responses ByteReadChannel" "client engines okhttp darwin" --source ktor-docs
+rtx api kotlinx-coroutines-core ktor-client-core --target common
+rtx source Mutex Flow HttpClient OkHttpEngine Buffer --limit 3
+rtx search "SingleFlight NonCancellable atomic fsync" --layer knowledge
+```
+
+> **Swarm / Subagent Propagation**: Whenever spawning a worker or subagent that touches UI, layouts, navigation, settings, Compose/Skiko, or Kotlin SDK/coroutines/serialization/IO/Ktor code, include in its `brief`: `Load the expressive-ui skill first and run rtx spec / rtx component / rtx kt / rtx api / rtx source before writing UI or Kotlin code.`
+
+## Incremental Corpus Updates (12 Upstream Sources)
+
+When updating the 12 upstream adapters (`m3-expressive`, `google-design`, `compose-android`, `compose-multiplatform`, `compose-maven-api`, `kotlin-docs`, `ktor-docs`, `kotlin-maven-api`, `apple-hig`, `windows-fluent`, `linux-hig`, `writing-style`), Maven API / `*-sources.jar` indexes, or M3E tokens (see `skills/expressive-sync/SKILL.md`):
 
 ```bash
 rtx sync --all --no-assets --workers 10 --diff-report

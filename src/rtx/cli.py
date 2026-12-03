@@ -29,6 +29,8 @@ from rtx.query import (
     query_component,
     query_component_batch,
     query_copy,
+    query_kt,
+    query_kt_batch,
     query_source,
     query_source_batch,
     query_spec,
@@ -312,6 +314,11 @@ def _print_api_result(paths: RepoPaths, res: dict, *, target: str | None, diff_o
         if sym["cmp_signature"] and sym["cmp_signature"] != sym["signature"]:
             for sig_line in sym["cmp_signature"].splitlines()[:4]:
                 print(f"  cmp:      {sig_line}")
+        if sym.get("doc"):
+            doc_summary = " ".join(str(sym["doc"]).split())
+            if len(doc_summary) > 220:
+                doc_summary = doc_summary[:217].rstrip() + "..."
+            print(f"  doc:      {doc_summary}")
         if sym["artifact"] or sym["version"]:
             print(f"  artifact: {sym['artifact']} {sym['version']} ({sym['source_file']})")
     _print_hazards_block(res.get("hazards"))
@@ -513,12 +520,56 @@ def _cmd_spec(paths: RepoPaths, args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_kt_result(res: dict) -> None:
+    sections = res["sections"]
+    if not sections:
+        print(f"No Kotlin/Coroutines/Ktor guide sections matched: {res['query']}")
+        _print_hazards_block(res.get("hazards"))
+        return
+
+    for idx, sec in enumerate(sections, start=1):
+        url_part = f" ({sec['url']})" if sec.get("url") else ""
+        print(f"=== [{idx}/{len(sections)}] [{sec['source_id']}] {sec['title']} > {sec['heading']} ===")
+        print(f"Source: {sec['path']}:{sec['start_line']}-{sec['end_line']}{url_part}\n")
+        print(sec["content"])
+        if idx < len(sections):
+            print()
+    _print_hazards_block(res.get("hazards"))
+
+
+def _cmd_kt(paths: RepoPaths, args: argparse.Namespace) -> int:
+    raw_args = list(args.query)
+    if len(raw_args) > 1 and any(any(ch.isspace() for ch in item) for item in raw_args):
+        queries = raw_args
+    else:
+        queries = [" ".join(raw_args)]
+
+    if len(queries) == 1:
+        res = query_kt(paths, queries[0], source=args.source, limit=args.limit, max_chars=args.max_chars)
+        if args.json:
+            _print_json(res)
+            return 0
+        _print_kt_result(res)
+        return 0
+
+    batch = query_kt_batch(paths, queries, source=args.source, limit=args.limit, max_chars=args.max_chars)
+    if args.json:
+        _print_json(batch)
+        return 0
+    for idx, item in enumerate(batch["results"], start=1):
+        print(f"########## Kotlin Query [{idx}/{len(queries)}]: {item['query']} ##########")
+        _print_kt_result(item)
+        if idx < len(queries):
+            print()
+    return 0
+
+
 def _print_source_result(res: dict) -> None:
     matches = res["matches"]
     if not matches:
         print(
             f"No Kotlin/Java source declarations matched '{res['symbol']}'. "
-            "Run `rtx sync compose-maven-api` and `rtx index` if `source-index.json` has not been built yet."
+            "Run `rtx sync compose-maven-api kotlin-maven-api` and `rtx index` if `source-index.json` has not been built yet."
         )
         _print_hazards_block(res.get("hazards"))
         return
@@ -528,9 +579,10 @@ def _print_source_result(res: dict) -> None:
         clean_anns = [a.lstrip("@") for a in m["annotations"] if a]
         ann = f" @{', @'.join(clean_anns)}" if clean_anns else ""
         coord = f"{m['coordinate']}:{m['version']}" if m["coordinate"] else m["artifact_key"]
+        src_path = m.get("source_path") or f".corpus/{m.get('source_id') or 'compose-maven-api'}/sources/{m['jar_name']}"
         print(f"=== [{idx}/{len(matches)}] {fq} ({m['visibility']} {m['kind']}){ann} ===")
         print(f"Artifact: {coord} ({m['platform']})")
-        print(f"Source:   .corpus/compose-maven-api/sources/{m['jar_name']}!{m['entry_path']}:{m['display_start_line']}-{m['display_end_line']}")
+        print(f"Source:   {src_path}!{m['entry_path']}:{m['display_start_line']}-{m['display_end_line']}")
         if m.get("also_in"):
             print(f"Also in:  {', '.join(m['also_in'][:3])}")
         print()
@@ -799,7 +851,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_api = sub.add_parser("api", help="Query Maven/bytecode API signatures & AndroidX vs CMP parity")
     p_api.add_argument("query", nargs="+", help="One or more symbol names, packages, annotations, or artifact queries")
-    p_api.add_argument("--target", choices=["common", "android", "desktop", "ios"], help="Filter by target")
+    p_api.add_argument(
+        "--target",
+        choices=["common", "jvm", "android", "desktop", "ios", "native"],
+        help="Filter by target (common, jvm, android, desktop, ios, native)",
+    )
     p_api.add_argument("--diff", action="store_true", help="Show only symbols with AndroidX vs CMP parity deltas")
     p_api.add_argument("--limit", type=int, default=30, help="Max symbol results per query")
     p_api.add_argument("--json", action="store_true", help="Emit JSON output")
@@ -817,6 +873,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_spec.add_argument("--max-chars", type=int, default=1600, help="Max characters per section body (default: 1600)")
     p_spec.add_argument("--json", action="store_true", help="Emit JSON output")
     p_spec.set_defaults(func=_cmd_spec)
+
+    p_kt = sub.add_parser("kt", help="Read official Kotlin, Coroutines, Serialization, IO, Datetime & Ktor guides with code blocks")
+    p_kt.add_argument("query", nargs="+", help="Kotlin/Coroutines/Ktor query (or multiple quoted queries)")
+    p_kt.add_argument("--source", help="Filter by source_id (e.g. kotlin-docs, ktor-docs, compose-multiplatform, knowledge)")
+    p_kt.add_argument("--limit", type=int, default=5, help="Max sections per query (default: 5)")
+    p_kt.add_argument("--max-chars", type=int, default=2400, help="Max characters per section body (default: 2400)")
+    p_kt.add_argument("--json", action="store_true", help="Emit JSON output")
+    p_kt.set_defaults(func=_cmd_kt)
 
     p_src = sub.add_parser("source", help="Read upstream Kotlin/Java KDoc + source code from cached Maven *-sources.jar")
     p_src.add_argument("symbol", nargs="+", help="One or more symbol names (e.g. HorizontalMultiBrowseCarousel TabRowDefaults.PrimaryIndicator SkiaLayer)")

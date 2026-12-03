@@ -9,7 +9,7 @@ import sqlite3
 import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from rtx.config import MAX_LINE_LENGTH, RepoPaths, discover_sources
 from rtx.hazards import get_hazard_summary, match_hazards
@@ -77,6 +77,21 @@ _SPEC_SOURCES: tuple[str, ...] = (
     "windows-fluent",
     "linux-hig",
 )
+
+_KT_SOURCES: tuple[str, ...] = (
+    "kotlin-docs",
+    "ktor-docs",
+    "compose-multiplatform",
+)
+
+_TARGET_COMPAT_MAP: dict[str, frozenset[str]] = {
+    "common": frozenset({"common"}),
+    "jvm": frozenset({"jvm", "common"}),
+    "android": frozenset({"android", "jvm", "common"}),
+    "desktop": frozenset({"desktop", "jvm", "awt", "skiko", "common"}),
+    "ios": frozenset({"ios", "native", "apple", "darwin", "common"}),
+    "native": frozenset({"native", "ios", "apple", "darwin", "common"}),
+}
 
 _EXCLUDED_PLATFORM_TERMS = frozenset({"xr", "watchos", "tvos", "visionos", "carplay", "watch"})
 
@@ -526,6 +541,262 @@ _SPEC_TOPIC_HINTS: tuple[tuple[frozenset[str], tuple[str, ...]], ...] = (
     ),
 )
 
+# Topic-to-canonical-page hints for `rtx kt` across Kotlin 2.5+, Coroutines, Serialization, IO, Datetime, and Ktor 3.6+.
+_KT_TOPIC_HINTS: tuple[tuple[frozenset[str], tuple[str, ...]], ...] = (
+    (
+        frozenset({"coding", "conventions", "convention", "formatting", "naming"}),
+        (
+            "coding-conventions.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"idiom", "idioms"}),
+        (
+            "idioms.md",
+            "coding-conventions.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"explicitapi", "explicit"}),
+        (
+            "api-guidelines-simplicity.md",
+            "api-guidelines-readability.md",
+            "api-guidelines-introduction.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"backward", "binary", "abi", "bcv"}),
+        (
+            "api-guidelines-backward-compatibility.md",
+            "gradle-binary-compatibility-validation.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"guidelines", "guideline", "optin"}),
+        (
+            "api-guidelines-introduction.md",
+            "api-guidelines-simplicity.md",
+            "api-guidelines-readability.md",
+            "api-guidelines-predictability.md",
+            "api-guidelines-consistency.md",
+            "api-guidelines-backward-compatibility.md",
+            "opt-in-requirements.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"value", "inline"}),
+        (
+            "inline-classes.md",
+            "kotlinx-serialization/value-classes.md",
+            "inline-functions.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"sealed"}),
+        (
+            "sealed-classes.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"interface", "interfaces", "data", "delegation", "object", "enum"}),
+        (
+            "interfaces.md",
+            "sealed-classes.md",
+            "data-classes.md",
+            "delegation.md",
+            "object-declarations.md",
+            "enum-classes.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"context", "receivers"}),
+        (
+            "context-parameters.md",
+            "scope-functions.md",
+            "extensions.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"contract", "contracts", "callsinplace"}),
+        (
+            "whatsnew2220.md",
+            "whatsnew13.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"coroutine", "coroutines", "suspend", "async", "await", "launch", "dispatcher", "dispatchers", "structured", "job", "coroutinecontext"}),
+        (
+            "coroutines-basics.md",
+            "coroutines-guide.md",
+            "composing-suspending-functions.md",
+            "coroutine-context-and-dispatchers.md",
+            "coroutines-cancellation.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"cancel", "cancellation", "noncancellable", "ensureactive", "cancellationexception", "timeoutcancellationexception"}),
+        (
+            "coroutines-cancellation.md",
+            "cancellation-and-timeouts",
+            "exception-handling.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"timeout", "withtimeout", "withtimeoutornull", "httptimeout"}),
+        (
+            "coroutines-cancellation.md",
+            "client-timeout.md",
+            "cancellation-and-timeouts",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"supervisor", "supervisorjob", "supervisorscope", "coroutineexceptionhandler", "exception", "exceptions"}),
+        (
+            "exception-handling.md",
+            "coroutines-cancellation.md",
+            "exceptions.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"flow", "flows", "stateflow", "sharedflow", "mutablestateflow", "mutablesharedflow", "statein", "sharein", "callbackflow"}),
+        (
+            "coroutines-flow.md",
+            "coroutines-flow-operators.md",
+            "07-kotlin",
+            "04-compose-engineering",
+        ),
+    ),
+    (
+        frozenset({"channel", "channels", "produce", "select"}),
+        (
+            "channels.md",
+            "select-expression.md",
+            "coroutines-flow.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"mutex", "semaphore", "atomic", "atomics", "confinement", "synchronization", "concurrency"}),
+        (
+            "shared-mutable-state-and-concurrency.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"runtest", "testscope", "testdispatcher", "standardtestdispatcher", "unconfinedtestdispatcher", "advanceuntilidle"}),
+        (
+            "kotlinx-coroutines-test/readme.md",
+            "coroutines-test",
+            "client-testing.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"polymorphism", "polymorphic", "serializersmodule", "contextual"}),
+        (
+            "serialization-polymorphism.md",
+            "serialization-create-and-use-serializers.md",
+            "serialization.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"serialization", "serializable", "json", "kserializer", "protobuf", "cbor"}),
+        (
+            "serialization.md",
+            "serialization-get-started.md",
+            "serialization-json-configuration.md",
+            "serialization-polymorphism.md",
+            "serialization-create-and-use-serializers.md",
+            "serialization-json-io-sources.md",
+            "client-serialization.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"io", "buffer", "rawsource", "rawsink", "sink", "bytestring", "readbytearray"}),
+        (
+            "kotlinx-io/readme.md",
+            "serialization-json-io-sources.md",
+            "io-interoperability.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"datetime", "instant", "clock", "localdate", "localdatetime", "timezone", "duration", "utc", "measuretime"}),
+        (
+            "kotlinx-datetime/readme.md",
+            "time-measurement.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"streaming", "bodyaschannel", "prepareget", "preparepost", "preparerequest", "httpstatement"}),
+        (
+            "client-responses.md",
+            "client-requests.md",
+            "client-server-sent-events.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"ktor", "httpclient", "client"}),
+        (
+            "client-create-and-configure.md",
+            "client-requests.md",
+            "client-responses.md",
+            "client-dependencies.md",
+            "client-engines.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"okhttp", "okhttpengine", "okhttpconfig", "darwin", "cio", "engines", "engine", "connectionpool"}),
+        (
+            "client-engines.md",
+            "client-timeout.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"websocket", "websockets", "sse", "httprequestretry", "retry", "contentnegotiation", "bearer", "cookies"}),
+        (
+            "client-websockets.md",
+            "client-websocket-serialization.md",
+            "client-server-sent-events.md",
+            "client-request-retry.md",
+            "client-serialization.md",
+            "client-auth.md",
+            "client-bearer-auth.md",
+            "client-cookies.md",
+            "07-kotlin",
+        ),
+    ),
+    (
+        frozenset({"multiplatform", "kmp", "expect", "actual", "cinterop", "hierarchy", "wasm"}),
+        (
+            "api-guidelines-build-for-multiplatform.md",
+            "full-stack-development-with-kotlin-multiplatform.md",
+            "07-kotlin",
+            "04-compose-engineering",
+        ),
+    ),
+)
+
 
 def ensure_index(paths: RepoPaths) -> Path:
     """Ensure `.corpus/index.db` exists, building it on demand if missing."""
@@ -584,10 +855,16 @@ def _strip_impl_status_tables(lines: list[str]) -> list[str]:
     return out
 
 
-def clean_spec_markdown(text: str, *, include_excluded_platforms: bool = False) -> str:
-    """Strip image/video URLs, Implementation Status tables, and watchOS/tvOS/visionOS/XR blocks while keeping italic captions."""
+def clean_spec_markdown(
+    text: str,
+    *,
+    include_excluded_platforms: bool = False,
+    strip_ui_spec_noise: bool = True,
+) -> str:
+    """Strip image/video URLs, Implementation Status tables, and watchOS/tvOS/visionOS/XR blocks while keeping italic captions and code fences."""
     raw_lines = text.splitlines()
-    raw_lines = _strip_impl_status_tables(raw_lines)
+    if strip_ui_spec_noise:
+        raw_lines = _strip_impl_status_tables(raw_lines)
 
     out: list[str] = []
     skip_until_level: int | None = None
@@ -606,49 +883,54 @@ def clean_spec_markdown(text: str, *, include_excluded_platforms: bool = False) 
                 in_fence = False
                 fence_char = ""
             if skip_until_level is None and not in_m3_xr_block:
-                out.append(line)
+                out.append(line.rstrip())
             continue
 
-        if not in_fence:
-            hm = _HEADING_RE.match(line)
-            if hm:
-                level = len(hm.group(1))
-                title = hm.group(2).strip()
-                low_title = title.lower()
+        if in_fence:
+            if skip_until_level is None and not in_m3_xr_block:
+                out.append(line.rstrip())
+            continue
 
-                if in_m3_xr_block:
-                    if level <= 2 and low_title in ("accessibility", "component design tokens"):
-                        in_m3_xr_block = False
-                    else:
-                        continue
+        hm = _HEADING_RE.match(line)
+        if hm:
+            level = len(hm.group(1))
+            title = hm.group(2).strip()
+            low_title = title.lower()
 
-                if skip_until_level is not None:
-                    if level <= skip_until_level:
-                        skip_until_level = None
-                    else:
-                        continue
-
-                if not include_excluded_platforms and level == 2 and low_title == "xr":
-                    in_m3_xr_block = True
+            if in_m3_xr_block:
+                if level <= 2 and low_title in ("accessibility", "component design tokens"):
+                    in_m3_xr_block = False
+                else:
                     continue
 
-                if _is_skip_heading(title, include_excluded_platforms=include_excluded_platforms):
-                    skip_until_level = level
+            if skip_until_level is not None:
+                if level <= skip_until_level:
+                    skip_until_level = None
+                else:
                     continue
+
+            if strip_ui_spec_noise and not include_excluded_platforms and level == 2 and low_title == "xr":
+                in_m3_xr_block = True
+                continue
+
+            if strip_ui_spec_noise and _is_skip_heading(title, include_excluded_platforms=include_excluded_platforms):
+                skip_until_level = level
+                continue
 
         if skip_until_level is not None or in_m3_xr_block:
             continue
 
-        if _APPLE_NO_PLATFORM_RE.match(line):
+        if strip_ui_spec_noise and _APPLE_NO_PLATFORM_RE.match(line):
             continue
 
         cleaned = _IMAGE_RE.sub("", line)
         cleaned = _VIDEO_RE.sub("", cleaned)
-        cleaned = _INTERNAL_M3_LINK_RE.sub(r"\1", cleaned)
-        cleaned = _LOCAL_MD_LINK_RE.sub(r"\1", cleaned)
+        if strip_ui_spec_noise:
+            cleaned = _INTERNAL_M3_LINK_RE.sub(r"\1", cleaned)
+            cleaned = _LOCAL_MD_LINK_RE.sub(r"\1", cleaned)
         stripped = cleaned.strip()
 
-        if stripped in ("__", "star"):
+        if strip_ui_spec_noise and stripped in ("__", "star"):
             continue
         if not stripped and (not out or not out[-1].strip()):
             continue
@@ -659,6 +941,23 @@ def clean_spec_markdown(text: str, *, include_excluded_platforms: bool = False) 
     while out and not out[-1].strip():
         out.pop()
     return "\n".join(out)
+
+
+def _close_open_fence(text: str) -> str:
+    in_fence = False
+    fence_marker = "```"
+    for line in text.splitlines():
+        fm = _FENCE_RE.match(line)
+        if fm:
+            marker = fm.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_marker = marker[:3] if len(marker) >= 3 else "```"
+            elif marker[0] == fence_marker[0]:
+                in_fence = False
+    if in_fence:
+        return f"{text.rstrip()}\n{fence_marker}"
+    return text
 
 
 def _truncate_clean(text: str, max_chars: int) -> str:
@@ -672,7 +971,8 @@ def _truncate_clean(text: str, max_chars: int) -> str:
         cut = text.rfind(" ", 0, max_chars)
     if cut <= 0:
         cut = max_chars
-    return text[:cut].rstrip() + "\n..."
+    prefix = _close_open_fence(text[:cut].rstrip())
+    return prefix + "\n..."
 
 
 def _fts_query(raw: str, *, use_or: bool = False, drop_stopwords: bool = False) -> str:
@@ -955,6 +1255,124 @@ def _search_tokens_as_hits(conn: sqlite3.Connection, fts_expr: str, raw_query: s
     return out
 
 
+def _row_source_id(row: sqlite3.Row, fallback: str = "compose-maven-api") -> str:
+    if "source_id" in row.keys():
+        val = str(row["source_id"] or "").strip()
+        if val:
+            return val
+    return fallback
+
+
+def _resolve_symbol_jar_location(
+    paths: RepoPaths,
+    jar_name: str,
+    row_source_id: str = "compose-maven-api",
+) -> tuple[str, str, Path | None]:
+    """Resolve `(source_id, source_path_rel, jar_path_or_none)` for a cached `*-sources.jar`."""
+    clean_jar = jar_name.strip()
+    default_src = row_source_id.strip() or "compose-maven-api"
+    jar_path = paths.resolve_source_jar(clean_jar, default_src) if clean_jar else None
+    resolved_src = jar_path.parent.parent.name if jar_path is not None else default_src
+    source_path = f".corpus/{resolved_src}/sources/{clean_jar}" if clean_jar else ""
+    return resolved_src, source_path, jar_path
+
+
+def _extract_fallback_sig_and_kdoc_from_jar(
+    jar_path: Path | None,
+    entry_path: str,
+    kdoc_start_line: int,
+    start_line: int,
+    end_line: int,
+) -> tuple[str, str]:
+    """Extract declaration header (with default parameter expressions) and KDoc summary from `*-sources.jar` if missing."""
+    if jar_path is None or not entry_path or not jar_path.is_file():
+        return ("", "")
+    try:
+        with zipfile.ZipFile(jar_path, "r") as zf:
+            lines = zf.read(entry_path).decode("utf-8", errors="replace").splitlines()
+    except (zipfile.BadZipFile, OSError, KeyError):
+        return ("", "")
+    if not lines:
+        return ("", "")
+
+    s_idx = max(1, min(start_line, len(lines)))
+    e_idx = max(s_idx, min(end_line, len(lines)))
+
+    # Extract KDoc above `start_line`
+    kdoc_lines: list[str] = []
+    if 0 < kdoc_start_line < s_idx:
+        raw_kdoc = lines[kdoc_start_line - 1 : s_idx - 1]
+    else:
+        raw_kdoc = []
+        scan = s_idx - 2
+        while scan >= 0 and not lines[scan].strip():
+            scan -= 1
+        if scan >= 0 and lines[scan].strip().endswith("*/"):
+            end_k = scan
+            while scan >= 0:
+                raw_kdoc.insert(0, lines[scan])
+                if "/**" in lines[scan] or "/*" in lines[scan]:
+                    break
+                scan -= 1
+            if not raw_kdoc or ("/**" not in raw_kdoc[0] and "/*" not in raw_kdoc[0]):
+                raw_kdoc = []
+            _ = end_k
+
+    for kl in raw_kdoc:
+        cleaned_kl = kl.strip()
+        cleaned_kl = re.sub(r"^/\*\*+\s*", "", cleaned_kl)
+        cleaned_kl = re.sub(r"\s*\*+/$", "", cleaned_kl)
+        cleaned_kl = re.sub(r"^\*\s?", "", cleaned_kl).strip()
+        if cleaned_kl:
+            kdoc_lines.append(cleaned_kl)
+    kdoc_text = " ".join(kdoc_lines)
+
+    # Extract declaration signature from `s_idx..e_idx`, keeping default parameter expressions inside `(...)`
+    sig_buf: list[str] = []
+    paren_depth = 0
+    for ln in lines[s_idx - 1 : min(e_idx, s_idx + 35)]:
+        code_no_comment = ln.split("//", 1)[0]
+        if paren_depth == 0 and "{" in code_no_comment:
+            open_pos = code_no_comment.find("{")
+            open_par = code_no_comment.find("(")
+            if open_par == -1 or open_pos < open_par:
+                head = ln[: ln.find("{")].rstrip()
+                if head:
+                    sig_buf.append(head)
+                break
+        sig_buf.append(ln.rstrip())
+        for ch in code_no_comment:
+            if ch == "(":
+                paren_depth += 1
+            elif ch == ")" and paren_depth > 0:
+                paren_depth -= 1
+        if paren_depth == 0 and (code_no_comment.rstrip().endswith("{") or ("=" in code_no_comment and ")" in code_no_comment)):
+            if code_no_comment.rstrip().endswith("{"):
+                sig_buf[-1] = sig_buf[-1].rstrip()[:-1].rstrip()
+            break
+
+    return ("\n".join(sig_buf).strip(), kdoc_text)
+
+
+def _target_matches(target: str | None, raw_targets: Sequence[str]) -> bool:
+    """Match `common|jvm|android|desktop|ios|native` against symbol target/platform metadata."""
+    if not target:
+        return True
+    t_low = target.strip().lower()
+    compat = _TARGET_COMPAT_MAP.get(t_low, frozenset({t_low, "common"}))
+    norm_targets: set[str] = set()
+    for item in raw_targets:
+        clean = str(item or "").strip().lower()
+        if not clean:
+            continue
+        norm_targets.add(clean)
+        if clean.endswith("main") and len(clean) > 4:
+            norm_targets.add(clean[:-4])
+    if not norm_targets:
+        norm_targets.add("common")
+    return bool(norm_targets & compat)
+
+
 def _lookup_kotlin_signatures_for_symbol(
     conn: sqlite3.Connection,
     name: str,
@@ -971,10 +1389,14 @@ def _lookup_kotlin_signatures_for_symbol(
     if "." in low:
         rows = conn.execute(
             f"""
-            SELECT kotlin_signature, fq_package, visibility, has_defaults, is_composable
+            SELECT kotlin_signature, fq_package, visibility, platform, has_defaults, is_composable
             FROM kotlin_sources
             WHERE lower(qualified_name) = ?{vis_clause}
-            ORDER BY (visibility = 'public') DESC, has_defaults DESC, is_composable DESC
+            ORDER BY
+                (visibility = 'public') DESC,
+                (lower(platform) IN ('common', 'commonmain')) DESC,
+                has_defaults DESC,
+                is_composable DESC
             LIMIT 12
             """,
             (low,),
@@ -982,10 +1404,14 @@ def _lookup_kotlin_signatures_for_symbol(
     else:
         rows = conn.execute(
             f"""
-            SELECT kotlin_signature, fq_package, visibility, has_defaults, is_composable
+            SELECT kotlin_signature, fq_package, visibility, platform, has_defaults, is_composable
             FROM kotlin_sources
             WHERE (lower(name) = ? OR lower(qualified_name) = ?){vis_clause}
-            ORDER BY (visibility = 'public') DESC, has_defaults DESC, is_composable DESC
+            ORDER BY
+                (visibility = 'public') DESC,
+                (lower(platform) IN ('common', 'commonmain')) DESC,
+                has_defaults DESC,
+                is_composable DESC
             LIMIT 16
             """,
             (low, low),
@@ -1097,11 +1523,8 @@ def query_api(
 
         for r in rows:
             targets = json.loads(r["targets"])
-            if target:
-                t_low = target.lower()
-                target_strs = [str(t).lower() for t in targets]
-                if t_low not in target_strs and not (t_low in ("android", "desktop", "ios") and "common" in target_strs):
-                    continue
+            if not _target_matches(target, targets):
+                continue
             parity = r["parity_status"]
             androidx_sig = r["androidx_signature"]
             cmp_sig = r["cmp_signature"]
@@ -1139,42 +1562,89 @@ def query_api(
             if len(filtered_symbols) >= limit:
                 break
 
-        # Fallback to `kotlin_sources` for symbols outside material3-expressive-surface.json (e.g. foundation, ui, skiko, nav3)
-        if not filtered_symbols and not diff_only and _has_table(conn, "kotlin_sources"):
-            ks_rows = _find_kotlin_source_rows(conn, symbol_or_query, artifact=None, limit=limit)
-            seen_keys: set[tuple[str, str, str]] = set()
-            for r in ks_rows:
-                plat = str(r["platform"] or "common")
-                targets = [plat] if plat else ["common"]
-                if target:
-                    t_low = target.lower()
-                    if t_low != plat.lower() and plat.lower() != "common":
-                        continue
-                sig = str(r["kotlin_signature"] or "").strip()
-                dedup = (str(r["qualified_name"]), str(r["fq_package"]), re.sub(r"\s+", " ", sig))
-                if dedup in seen_keys:
-                    continue
-                seen_keys.add(dedup)
-                filtered_symbols.append(
-                    {
-                        "name": r["qualified_name"] or r["name"],
-                        "package": r["fq_package"],
-                        "kind": r["kind"],
-                        "signature": sig,
-                        "kotlin_signatures": [sig] if sig else [],
-                        "annotations": json.loads(r["annotations"]),
-                        "artifact": r["coordinate"] or r["artifact_key"],
-                        "version": r["version"],
-                        "targets": targets,
-                        "androidx_signature": "",
-                        "cmp_signature": "",
-                        "parity_status": "",
-                        "doc": r["kdoc"][:240] if r["kdoc"] else "",
-                        "source_file": f".corpus/compose-maven-api/sources/{r['jar_name']}!{r['entry_path']}:{r['start_line']}",
-                    }
+        def _ks_row_to_api_symbol(r: sqlite3.Row) -> dict[str, Any]:
+            plat = str(r["platform"] or "common")
+            targets_ks = [plat] if plat else ["common"]
+            jar_name = str(r["jar_name"] or "")
+            entry_path = str(r["entry_path"] or "")
+            row_src_id = _row_source_id(r)
+            resolved_src_id, source_path, jar_path = _resolve_symbol_jar_location(paths, jar_name, row_src_id)
+            sig = str(r["kotlin_signature"] or "").strip()
+            kdoc = str(r["kdoc"] or "").strip()
+            if (not sig or not kdoc) and jar_path is not None:
+                fb_sig, fb_kdoc = _extract_fallback_sig_and_kdoc_from_jar(
+                    jar_path,
+                    entry_path,
+                    int(r["kdoc_start_line"] or 0),
+                    int(r["start_line"] or 1),
+                    int(r["end_line"] or 1),
                 )
-                if len(filtered_symbols) >= limit:
-                    break
+                if not sig and fb_sig:
+                    sig = fb_sig
+                if not kdoc and fb_kdoc:
+                    kdoc = fb_kdoc
+            src_loc = f"{source_path}!{entry_path}:{r['start_line']}" if source_path else f"{entry_path}:{r['start_line']}"
+            return {
+                "name": r["qualified_name"] or r["name"],
+                "package": r["fq_package"],
+                "kind": r["kind"],
+                "signature": sig,
+                "kotlin_signatures": [sig] if sig else [],
+                "annotations": json.loads(r["annotations"]),
+                "artifact": r["coordinate"] or r["artifact_key"],
+                "version": r["version"],
+                "targets": targets_ks,
+                "androidx_signature": "",
+                "cmp_signature": "",
+                "parity_status": "",
+                "doc": kdoc[:280] if kdoc else "",
+                "source_id": resolved_src_id,
+                "source_path": source_path,
+                "source_file": src_loc,
+            }
+
+        # Fallback (or exact-name supplement) to `kotlin_sources` for symbols outside manifests/api/*.json
+        if not diff_only and _has_table(conn, "kotlin_sources"):
+            q_low = symbol_or_query.strip().lower()
+            has_exact_api_name = any(
+                str(s["name"]).lower() == q_low or f"{s['package']}.{s['name']}".lower() == q_low
+                for s in filtered_symbols
+            )
+            if not filtered_symbols or not has_exact_api_name:
+                ks_rows = _find_kotlin_source_rows(conn, symbol_or_query, artifact=None, limit=limit)
+                if filtered_symbols and not has_exact_api_name:
+                    ks_rows = [
+                        r
+                        for r in ks_rows
+                        if str(r["name"]).lower() == q_low or str(r["qualified_name"]).lower() == q_low
+                    ]
+                seen_keys: set[tuple[str, str, str]] = {
+                    (
+                        str(s["name"]),
+                        str(s["package"]),
+                        re.sub(r"\s+", " ", str((s.get("kotlin_signatures") or [s["signature"]])[0]).strip()),
+                    )
+                    for s in filtered_symbols
+                }
+                prepended: list[dict[str, Any]] = []
+                for r in ks_rows:
+                    plat = str(r["platform"] or "common")
+                    targets_ks = [plat] if plat else ["common"]
+                    if not _target_matches(target, targets_ks):
+                        continue
+                    item = _ks_row_to_api_symbol(r)
+                    dedup = (str(item["name"]), str(item["package"]), re.sub(r"\s+", " ", str(item["signature"]).strip()))
+                    if dedup in seen_keys:
+                        continue
+                    seen_keys.add(dedup)
+                    if filtered_symbols:
+                        prepended.append(item)
+                    else:
+                        filtered_symbols.append(item)
+                    if len(prepended) + len(filtered_symbols) >= limit and not prepended:
+                        break
+                if prepended:
+                    filtered_symbols = (prepended + filtered_symbols)[:limit]
 
         like_ver = f"%{symbol_or_query.strip()}%"
         ver_rows = conn.execute(
@@ -1406,6 +1876,7 @@ def _parse_page_h2_sections(
     text: str,
     *,
     include_excluded_platforms: bool = False,
+    strip_ui_spec_noise: bool = True,
 ) -> list[dict[str, Any]]:
     """Parse a markdown file into top-level H2 sections (aggregating H3+ subsections inside each H2)."""
     _, body_start = parse_page_frontmatter(text)
@@ -1424,7 +1895,11 @@ def _parse_page_h2_sections(
         if not buf or skip_h2 or in_m3_xr:
             return
         raw = "\n".join(buf)
-        cleaned = clean_spec_markdown(raw, include_excluded_platforms=include_excluded_platforms)
+        cleaned = clean_spec_markdown(
+            raw,
+            include_excluded_platforms=include_excluded_platforms,
+            strip_ui_spec_noise=strip_ui_spec_noise,
+        )
         # Skip bare H1-only prelude chunks (e.g. just `# Search` before `## Overview`)
         non_h1 = "\n".join(ln for ln in cleaned.splitlines() if not ln.lstrip().startswith("# ")).strip()
         if non_h1:
@@ -1466,13 +1941,17 @@ def _parse_page_h2_sections(
                     buf = []
                     continue
 
-            if not include_excluded_platforms and low == "xr":
+            if strip_ui_spec_noise and not include_excluded_platforms and low == "xr":
                 in_m3_xr = True
                 skip_h2 = True
                 buf = []
                 continue
 
-            skip_h2 = _is_skip_heading(heading, include_excluded_platforms=include_excluded_platforms)
+            skip_h2 = (
+                _is_skip_heading(heading, include_excluded_platforms=include_excluded_platforms)
+                if strip_ui_spec_noise
+                else False
+            )
             current_heading = heading
             current_start = line_no
             buf = [line]
@@ -1780,6 +2259,9 @@ def query_component(paths: RepoPaths, name: str) -> dict[str, Any]:
                     if _INTERNAL_DECL_RE.search(sig):
                         continue
                     qname = str(r["qualified_name"] or r["name"])
+                    jar_name = str(r["jar_name"] or "")
+                    resolved_src_id, source_path, _ = _resolve_symbol_jar_location(paths, jar_name, _row_source_id(r))
+                    src_loc = f"{source_path}!{r['entry_path']}:{r['start_line']}" if source_path else f"{r['entry_path']}:{r['start_line']}"
                     _add_api_candidate(
                         {
                             "name": qname,
@@ -1795,7 +2277,9 @@ def query_component(paths: RepoPaths, name: str) -> dict[str, Any]:
                             "cmp_signature": "",
                             "parity_status": "",
                             "doc": r["kdoc"][:200] if r["kdoc"] else "",
-                            "source_file": f".corpus/compose-maven-api/sources/{r['jar_name']}!{r['entry_path']}:{r['start_line']}",
+                            "source_id": resolved_src_id,
+                            "source_path": source_path,
+                            "source_file": src_loc,
                         }
                     )
     finally:
@@ -1920,6 +2404,7 @@ def _read_coherent_section(
     target_line: int,
     *,
     include_excluded_platforms: bool = False,
+    strip_ui_spec_noise: bool = True,
     max_chars: int = 1600,
 ) -> tuple[str, int, int, str]:
     """Read the full coherent H2 section containing `target_line` from disk and strip noise."""
@@ -1927,7 +2412,11 @@ def _read_coherent_section(
     if not full_path.is_file():
         return ("", target_line, target_line, "")
     text = full_path.read_text(encoding="utf-8", errors="replace")
-    sections = _parse_page_h2_sections(text, include_excluded_platforms=include_excluded_platforms)
+    sections = _parse_page_h2_sections(
+        text,
+        include_excluded_platforms=include_excluded_platforms,
+        strip_ui_spec_noise=strip_ui_spec_noise,
+    )
     chosen = None
     for sec in sections:
         if sec["start_line"] <= target_line <= sec["end_line"]:
@@ -2180,6 +2669,311 @@ def query_spec_batch(
 
 
 # ---------------------------------------------------------------------------
+# Official Kotlin, Coroutines, Serialization, IO, Datetime & Ktor Reader (`rtx kt`)
+# ---------------------------------------------------------------------------
+
+
+def _kt_topic_boosted_paths(query_tokens: set[str]) -> tuple[str, ...]:
+    boosted: list[str] = []
+    for triggers, fragments in _KT_TOPIC_HINTS:
+        if query_tokens & triggers:
+            boosted.extend(fragments)
+    return tuple(dict.fromkeys(boosted))
+
+
+def _is_kotlin_knowledge_path(rel_path: str) -> bool:
+    low = rel_path.replace("\\", "/").lower()
+    if not low.startswith("knowledge/"):
+        return False
+    if low.endswith("/index.md") or low == "knowledge/index.md":
+        return False
+    return (
+        low.startswith("knowledge/07-kotlin")
+        or low.startswith("knowledge/04-compose-engineering")
+        or "kotlin" in low
+        or "ktor" in low
+        or "coroutine" in low
+        or "serialization" in low
+    )
+
+
+def query_kt(
+    paths: RepoPaths,
+    query: str,
+    *,
+    source: str | None = None,
+    limit: int = 5,
+    max_chars: int = 2400,
+) -> dict[str, Any]:
+    """Return authoritative Kotlin, Coroutines, Serialization, IO, Datetime, and Ktor sections with intact code blocks."""
+    db_path = ensure_index(paths)
+    raw_terms = _TOKEN_RE.findall(query)
+    # Also expand camelCase / hyphenated terms and common Kotlin morphological stems
+    _stem_synonyms: dict[str, tuple[str, ...]] = {
+        "supervisor": ("supervision", "supervisorjob", "supervisorscope"),
+        "supervision": ("supervisor", "supervisorjob", "supervisorscope"),
+        "cancel": ("cancellation",),
+        "cancellation": ("cancel",),
+        "explicitapi": ("explicit", "api"),
+    }
+    expanded_terms: list[str] = []
+    for tok in raw_terms:
+        low_tok = tok.lower()
+        if low_tok not in _STOPWORDS and low_tok not in expanded_terms:
+            expanded_terms.append(low_tok)
+        for sub in _camel_to_words(tok):
+            if sub not in _STOPWORDS and sub not in expanded_terms:
+                expanded_terms.append(sub)
+        for syn in _stem_synonyms.get(low_tok, ()):
+            if syn not in expanded_terms:
+                expanded_terms.append(syn)
+    terms = expanded_terms or [t.lower() for t in raw_terms]
+    term_set = set(terms)
+    boosted_fragments = _kt_topic_boosted_paths(term_set)
+
+    fts_and = _fts_query(query, use_or=False, drop_stopwords=True)
+    fts_or = _fts_query(" ".join(terms), use_or=True, drop_stopwords=True)
+
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    candidates: dict[int, sqlite3.Row] = {}
+    try:
+        if source:
+            if source == "knowledge":
+                where_src = "m.layer = 'knowledge'"
+                src_params: tuple[Any, ...] = ()
+            else:
+                where_src = "m.source_id = ?"
+                src_params = (source,)
+        else:
+            placeholders = ",".join("?" for _ in _KT_SOURCES)
+            where_src = (
+                f"(m.source_id IN ({placeholders}) OR "
+                "(m.layer = 'knowledge' AND ("
+                "lower(m.path) LIKE 'knowledge/07-kotlin%' OR "
+                "lower(m.path) LIKE 'knowledge/04-compose-engineering%' OR "
+                "lower(m.path) LIKE '%kotlin%' OR "
+                "lower(m.path) LIKE '%ktor%' OR "
+                "lower(m.path) LIKE '%coroutine%' OR "
+                "lower(m.path) LIKE '%serialization%'"
+                ")))"
+            )
+            src_params = _KT_SOURCES
+
+        for expr, cap in ((fts_and, max(50, limit * 10)), (fts_or, max(90, limit * 18))):
+            if not expr:
+                continue
+            try:
+                rows = conn.execute(
+                    f"""
+                    SELECT
+                        m.id, m.layer, m.source_id, m.path, m.title, m.heading, m.url,
+                        m.start_line, m.end_line, m.content,
+                        bm25(docs_fts, 5.0, 6.0, 2.0, 1.0, 0.5, 0.5) AS rank
+                    FROM docs_fts
+                    JOIN docs_meta m ON docs_fts.rowid = m.id
+                    WHERE docs_fts MATCH ? AND {where_src}
+                    ORDER BY rank
+                    LIMIT ?
+                    """,
+                    (expr, *src_params, cap),
+                ).fetchall()
+            except sqlite3.OperationalError:
+                rows = []
+            for r in rows:
+                candidates.setdefault(int(r["id"]), r)
+            if len(candidates) >= limit * 8:
+                break
+
+        # Always include canonical topic-boosted pages so release notes / tutorials never crowd them out
+        if boosted_fragments:
+            for frag in boosted_fragments[:10]:
+                like_path = f"%{frag.lower()}%"
+                extra_rows = conn.execute(
+                    f"""
+                    SELECT
+                        m.id, m.layer, m.source_id, m.path, m.title, m.heading, m.url,
+                        m.start_line, m.end_line, m.content, -0.5 AS rank
+                    FROM docs_meta m
+                    WHERE lower(m.path) LIKE ? AND {where_src}
+                    LIMIT 16
+                    """,
+                    (like_path, *src_params),
+                ).fetchall()
+                for r in extra_rows:
+                    candidates.setdefault(int(r["id"]), r)
+    finally:
+        conn.close()
+
+    excluded_kt_filenames = ("/kug-guidelines.md", "/kotlin-night-guidelines.md", "/kotlin-brand-assets.md")
+    nav_footer_headings = ("what's next", "whats next", "next step", "next steps", "learn more", "see also", "further reading")
+    specific_md_boosts = tuple(f for f in boosted_fragments if f.endswith(".md"))
+
+    def _matches_md_frag(rel_low: str, frag: str) -> bool:
+        return rel_low == frag or rel_low.endswith("/" + frag)
+
+    scored: list[tuple[float, sqlite3.Row]] = []
+    for row in candidates.values():
+        rel_path = str(row["path"]).replace("\\", "/")
+        rel_low = rel_path.lower()
+        layer = str(row["layer"])
+        src_id = str(row["source_id"])
+        heading = str(row["heading"])
+        h_low = heading.strip().lower()
+        title = str(row["title"])
+
+        if rel_path.endswith("/INDEX.md") or rel_path == "INDEX.md" or rel_low == "knowledge/index.md":
+            continue
+        if any(rel_low.endswith(ex) for ex in excluded_kt_filenames):
+            continue
+        if not source and layer == "knowledge" and not _is_kotlin_knowledge_path(rel_path):
+            continue
+
+        cleaned_preview = clean_spec_markdown(
+            str(row["content"]),
+            include_excluded_platforms=True,
+            strip_ui_spec_noise=False,
+        )
+        if len(cleaned_preview.strip()) < 25:
+            continue
+
+        haystack = f"{title} {heading} {cleaned_preview}".lower()
+        title_head_low = f"{title} {heading}".lower()
+        matched_terms = sum(1 for t in term_set if t in haystack)
+        title_term_hits = sum(1 for t in term_set if t in title_head_low)
+        exact_page_boost = any(_matches_md_frag(rel_low, frag) for frag in specific_md_boosts)
+        path_boost_hit = exact_page_boost or any(
+            frag in rel_low for frag in boosted_fragments if not frag.endswith(".md")
+        )
+        if matched_terms == 0 and not path_boost_hit:
+            continue
+
+        score = float(row["rank"])
+        score -= matched_terms * 2.4
+        score -= title_term_hits * 2.2
+        if exact_page_boost:
+            # Prefer earlier canonical pages in `_KT_TOPIC_HINTS`
+            for rank_idx, frag in enumerate(specific_md_boosts):
+                if _matches_md_frag(rel_low, frag):
+                    score -= max(3.5, 6.8 - rank_idx * 0.6)
+                    break
+        elif path_boost_hit:
+            score -= 3.2
+
+        if src_id in ("kotlin-docs", "ktor-docs"):
+            score -= 1.8
+        elif layer == "knowledge" and rel_low.startswith("knowledge/07-kotlin"):
+            score -= 1.8
+        if "```kotlin" in cleaned_preview.lower() or "```" in cleaned_preview:
+            score -= 1.2
+        if any(h_low.startswith(nh) for nh in nav_footer_headings):
+            score += 6.0
+
+        # Demote release notes, migration changelogs, beginner tours, and unrelated `control-flow.md`
+        fname = rel_low.rsplit("/", 1)[-1]
+        if not exact_page_boost:
+            if fname.startswith(("whatsnew", "whats-new-", "releases.md")):
+                score += 4.5
+            elif fname.startswith(("compatibility-guide-", "migrating-", "migration-to-")) and not (
+                term_set & {"migration", "migrating"}
+            ):
+                score += 4.5
+            elif fname.startswith(("kotlin-tour-", "coroutines-tutorial-")):
+                score += 5.5
+        if fname == "control-flow.md" and "control" not in term_set:
+            score += 6.0
+
+        scored.append((score, row))
+
+    scored.sort(key=lambda pair: (pair[0], int(pair[1]["start_line"])))
+
+    sections_out: list[dict[str, Any]] = []
+    seen_h2: set[tuple[str, str]] = set()
+    per_file_count: dict[str, int] = {}
+
+    for score, row in scored:
+        rel_path = str(row["path"])
+        if per_file_count.get(rel_path, 0) >= 2:
+            continue
+
+        h2_heading, s_line, e_line, coherent_body = _read_coherent_section(
+            paths,
+            rel_path,
+            int(row["start_line"]),
+            include_excluded_platforms=True,
+            strip_ui_spec_noise=False,
+            max_chars=max_chars,
+        )
+        if not coherent_body:
+            coherent_body = _truncate_clean(
+                clean_spec_markdown(
+                    str(row["content"]),
+                    include_excluded_platforms=True,
+                    strip_ui_spec_noise=False,
+                ),
+                max_chars,
+            )
+            h2_heading = str(row["heading"])
+            s_line = int(row["start_line"])
+            e_line = int(row["end_line"])
+
+        if not coherent_body.strip():
+            continue
+
+        dedup_key = (rel_path, h2_heading.lower())
+        if dedup_key in seen_h2:
+            continue
+        seen_h2.add(dedup_key)
+        per_file_count[rel_path] = per_file_count.get(rel_path, 0) + 1
+
+        sections_out.append(
+            {
+                "layer": str(row["layer"]),
+                "source_id": str(row["source_id"]),
+                "path": rel_path,
+                "start_line": s_line,
+                "end_line": e_line,
+                "title": str(row["title"]),
+                "heading": h2_heading,
+                "matched_subheading": str(row["heading"]),
+                "url": str(row["url"]),
+                "score": round(score, 3),
+                "content": coherent_body,
+            }
+        )
+        if len(sections_out) >= limit:
+            break
+
+    hazards = match_hazards(
+        paths,
+        query=query,
+        section_paths=[str(s.get("path") or "") for s in sections_out],
+        mode="kt",
+    )
+
+    return {
+        "query": query,
+        "source": source,
+        "count": len(sections_out),
+        "sections": sections_out,
+        "hazards": hazards,
+    }
+
+
+def query_kt_batch(
+    paths: RepoPaths,
+    queries: list[str],
+    *,
+    source: str | None = None,
+    limit: int = 5,
+    max_chars: int = 2400,
+) -> dict[str, Any]:
+    """Run `query_kt` over multiple Kotlin/Coroutines/Ktor queries."""
+    results = [query_kt(paths, q, source=source, limit=limit, max_chars=max_chars) for q in queries]
+    return {"queries": queries, "source": source, "results": results}
+
+
+# ---------------------------------------------------------------------------
 # Upstream Kotlin Source Inspector (`rtx source`)
 # ---------------------------------------------------------------------------
 
@@ -2208,6 +3002,7 @@ def _find_kotlin_source_rows(
     order_sql = """
         ORDER BY
             (visibility = 'public') DESC,
+            (lower(platform) IN ('common', 'commonmain')) DESC,
             is_composable DESC,
             has_defaults DESC,
             CASE kind
@@ -2218,7 +3013,14 @@ def _find_kotlin_source_rows(
                 WHEN 'fun' THEN 4
                 ELSE 5
             END,
-            (artifact_key LIKE 'cmp-%') DESC,
+            (
+                artifact_key LIKE 'cmp-%'
+                OR artifact_key LIKE 'kt-%'
+                OR artifact_key LIKE 'kotlin-%'
+                OR artifact_key LIKE 'kotlinx-%'
+                OR artifact_key LIKE 'coroutines-%'
+                OR artifact_key LIKE 'ktor-%'
+            ) DESC,
             start_line ASC
     """
 
@@ -2298,7 +3100,6 @@ def query_source(
     finally:
         conn.close()
 
-    sources_dir = paths.corpus_dir / "compose-maven-api" / "sources"
     zip_cache: dict[str, zipfile.ZipFile] = {}
 
     # Deduplicate identical symbols across AndroidX & CMP jars (preserving distinct overloads)
@@ -2313,6 +3114,8 @@ def query_source(
             dedup_key = (fq_pkg, qname, sig_norm)
             jar_name = str(r["jar_name"])
             entry_path = str(r["entry_path"])
+            row_src_id = _row_source_id(r)
+            resolved_src_id, source_path, jar_path = _resolve_symbol_jar_location(paths, jar_name, row_src_id)
 
             if dedup_key in by_sig_key and not artifact:
                 existing = by_sig_key[dedup_key]
@@ -2333,13 +3136,13 @@ def query_source(
             actual_end = end_line
             truncated_lines = 0
 
-            jar_path = sources_dir / jar_name
-            if jar_name and jar_path.is_file():
-                zf = zip_cache.get(jar_name)
+            if jar_name and jar_path is not None and jar_path.is_file():
+                cache_key = str(jar_path)
+                zf = zip_cache.get(cache_key)
                 if zf is None:
                     try:
                         zf = zipfile.ZipFile(jar_path, "r")
-                        zip_cache[jar_name] = zf
+                        zip_cache[cache_key] = zf
                     except zipfile.BadZipFile:
                         zf = None
                 if zf is not None:
@@ -2370,6 +3173,8 @@ def query_source(
                 "visibility": str(r["visibility"]),
                 "is_composable": bool(r["is_composable"]),
                 "annotations": json.loads(r["annotations"]),
+                "source_id": resolved_src_id,
+                "source_path": source_path,
                 "jar_name": jar_name,
                 "artifact_key": str(r["artifact_key"]),
                 "coordinate": str(r["coordinate"]),
@@ -2632,18 +3437,71 @@ def run_doctor(paths: RepoPaths) -> dict[str, Any]:
     if not gi.is_file() or ".corpus/" not in gi.read_text(encoding="utf-8", errors="replace"):
         errors.append(".gitignore missing or does not exclude .corpus/")
 
-    skill_md = paths.skills_dir / "expressive-ui" / "SKILL.md"
-    if not skill_md.is_file():
+    skill_ui_md = paths.skills_dir / "expressive-ui" / "SKILL.md"
+    if not skill_ui_md.is_file():
         warnings.append("skills/expressive-ui/SKILL.md does not exist yet")
-    else:
-        skill_text = skill_md.read_text(encoding="utf-8", errors="replace")
-        if not skill_text.startswith("---"):
-            errors.append("skills/expressive-ui/SKILL.md missing YAML frontmatter")
-        else:
-            fm_end = skill_text.find("\n---", 3)
-            fm_block = skill_text[3:fm_end] if fm_end != -1 else ""
-            if "name:" not in fm_block or "description:" not in fm_block:
-                errors.append("skills/expressive-ui/SKILL.md frontmatter missing 'name' or 'description'")
+
+    if paths.skills_dir.is_dir():
+        for sdir in sorted(paths.skills_dir.iterdir()):
+            if not sdir.is_dir() or sdir.name.startswith((".", "_")):
+                continue
+            skill_md = sdir / "SKILL.md"
+            rel_skill = f"skills/{sdir.name}/SKILL.md"
+            if not skill_md.is_file():
+                errors.append(f"{rel_skill} is missing")
+                continue
+            skill_text = skill_md.read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
+            if not (skill_text.startswith("---\n") or skill_text.startswith("---\r\n")):
+                errors.append(f"{rel_skill} missing YAML frontmatter")
+            else:
+                fm_m = re.match(r"^---\r?\n(.*?)\r?\n---(?:\r?\n|$)", skill_text, re.DOTALL)
+                if not fm_m:
+                    errors.append(f"{rel_skill} missing closing YAML frontmatter")
+                else:
+                    fm_block = fm_m.group(1)
+                    has_name = bool(re.search(r"(?m)^name\s*:\s*(?![>|]\s*$)\S+", fm_block))
+                    has_desc = bool(
+                        re.search(
+                            r"(?m)^description\s*:\s*(?:(?![>|]\s*$)\S+|[>|][-+]?\s*\r?\n[ \t]+\S+)",
+                            fm_block,
+                        )
+                    )
+                    if not has_name or not has_desc:
+                        errors.append(f"{rel_skill} frontmatter missing 'name' or 'description'")
+
+    for src_id, idx_path in paths.maven_source_index_files():
+        try:
+            idx_payload = json.loads(idx_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f".corpus/{src_id}/source-index.json is invalid JSON: {exc}")
+            continue
+        if not isinstance(idx_payload, dict):
+            errors.append(f".corpus/{src_id}/source-index.json root must be an object")
+            continue
+        referenced_jars: set[str] = set()
+        raw_jars = idx_payload.get("jars")
+        if isinstance(raw_jars, dict):
+            for k, v in raw_jars.items():
+                jname = str(v.get("jar_name") or k).strip() if isinstance(v, dict) else str(k).strip()
+                if jname:
+                    referenced_jars.add(jname)
+        elif isinstance(raw_jars, list):
+            for item in raw_jars:
+                jname = str(item.get("jar_name") or "").strip() if isinstance(item, dict) else str(item).strip()
+                if jname:
+                    referenced_jars.add(jname)
+        raw_syms = idx_payload.get("symbols")
+        if isinstance(raw_syms, list):
+            for sym in raw_syms:
+                if isinstance(sym, dict) and sym.get("jar_name"):
+                    referenced_jars.add(str(sym["jar_name"]).strip())
+
+        src_jars_dir = paths.corpus_dir / src_id / "sources"
+        for jname in sorted(referenced_jars):
+            if not (src_jars_dir / jname).is_file():
+                errors.append(
+                    f".corpus/{src_id}/source-index.json references missing jar: .corpus/{src_id}/sources/{jname}"
+                )
 
     md_targets: list[tuple[str, Path]] = []
     if paths.knowledge_dir.is_dir():
@@ -2654,6 +3512,8 @@ def run_doctor(paths: RepoPaths) -> dict[str, Any]:
             if sdir.is_dir() and not sdir.name.startswith((".", "_")):
                 pdir = sdir / "pages"
                 if not pdir.is_dir():
+                    if (sdir / "source-index.json").is_file() or (sdir / "sources").is_dir():
+                        continue
                     errors.append(f".corpus/{sdir.name} is missing pages/ directory (empty mirror)")
                     continue
                 md_pages = sorted(pdir.rglob("*.md"))

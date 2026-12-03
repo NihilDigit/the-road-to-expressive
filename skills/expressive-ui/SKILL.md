@@ -1,18 +1,18 @@
 ---
 name: expressive-ui
-description: Query the local Road to Expressive corpus via bare `rtx` commands (`rtx spec`, `rtx component`, `rtx api`, `rtx source`, `rtx hazards`, `rtx token`, `rtx copy`, `rtx search`) for Material 3 Expressive official design specs & tokens, source-verified upstream Compose/M3/Skiko hazards & workarounds, upstream Compose Multiplatform / AndroidX / Skiko Kotlin source & default parameters, Gradle Compose BOM / CMP dual-target version unification, Skiko native GPU surface interop (`Direct3DRenderer`, `FrameDriver`, D3D11/Metal), ProGuard / JDK AOT rules, adaptive layouts, multi-input patterns, cross-platform HIG (Apple/Windows/GNOME/KDE), and UX writing / AP Style rules. Use whenever designing, reviewing, upgrading, or implementing Compose UI, Gradle Compose dependencies, desktop/iOS runtime interop, adaptive layouts, design tokens, or UI copy.
+description: "Query the local Road to Expressive corpus via bare `rtx` commands (`rtx spec`, `rtx component`, `rtx kt`, `rtx api`, `rtx source`, `rtx hazards`, `rtx token`, `rtx copy`, `rtx search`) for Material 3 Expressive official design specs & tokens, Kotlin 2.x language idioms & Library Authors' API Guidelines, `kotlinx.coroutines`/`Flow` structured concurrency, `kotlinx.serialization`, `kotlinx-io`/`okio` streaming, Ktor Multiplatform Client (`OkHttp`/`Darwin`), source-verified upstream Compose/M3/Skiko hazards, cached `*-sources.jar` Kotlin source & default parameters, Gradle Compose BOM / KMP build engineering, Skiko GPU interop (`Direct3DRenderer`, `FrameDriver`), cross-platform HIG, and UX writing / AP Style rules. Use whenever designing, explaining, reviewing, upgrading, or implementing Compose UI, Kotlin SDKs/APIs, coroutines, serialization/IO, Ktor clients, Gradle KMP dependencies, desktop/iOS runtime interop, adaptive layouts, design tokens, or UI copy."
 ---
 
-# Expressive UI Corpus Skill (`rtx`)
+# Expressive UI & Kotlin Multiplatform Corpus Skill (`rtx`)
 
-Use this skill to ground every UI design decision, Material 3 Expressive component choice, Compose Multiplatform API call, Skiko/desktop interop detail, platform HIG tradeoff, and UI string in live local upstream mirrors, cached Maven `*-sources.jar` Kotlin implementations, bytecode parity manifests, and verified design tokens.
+Use this skill as the **single authoritative Source-of-Truth (SoT) gate** before designing, explaining, reviewing, or writing **any** Material 3 Expressive / Compose Multiplatform UI **or** Kotlin 2.x language, SDK API, `kotlinx.coroutines`/`Flow`, `kotlinx.serialization`, `kotlinx-io`/`okio`, `kotlinx-datetime`, and Ktor Multiplatform Client code. Ground every decision in live local upstream mirrors (`.corpus/`), cached Maven `*-sources.jar` implementations, bytecode parity manifests, and verified design tokens—never guess or paraphrase from memory.
 
 > **CLI Invocation**: `rtx` is installed globally on `PATH` (via `uv tool install --editable . --force`) and resolves the corpus automatically from any workspace directory. Run bare `rtx ...` commands directly!
 > *(Fallback if `rtx` is not globally installed on `PATH`: `uv run --project <path-to-the-road-to-expressive> rtx ...`)*
 
 ---
 
-## Mandatory Design-First Gate (3-Step Top-Down Pre-Design Reading Funnel)
+## Gate A: Mandatory UI Design-First Gate (3-Step Pre-Design Reading Funnel)
 
 **Before proposing a UI plan, choosing a widget, or custom-drawing ANY UI component**, you MUST walk this 3-step funnel using live upstream specs from `.corpus/`:
 
@@ -70,21 +70,66 @@ rtx component FloatingToolbar ButtonGroup SplitButtonLayout
 
 ---
 
+## Gate B: Mandatory Kotlin & Ecosystem SoT Gate (`rtx kt` + `rtx api` + `rtx source` + `rtx hazards`)
+
+**Whenever designing, explaining, reviewing, refactoring, or writing Kotlin 2.x language constructs, SDK/library APIs, `kotlinx.coroutines`/`Flow`, `kotlinx.serialization`, `kotlinx-io`/`okio`, `kotlinx-datetime`, or Ktor Multiplatform Client code**, you MUST query first-party documentation mirrors (`kotlin-docs`, `ktor-docs`), synthesized `07-kotlin-and-ecosystem/` handbooks, and cached `*-sources.jar` implementations (`kotlin-maven-api`) **before** writing code or giving architectural advice—never rely on secondhand memory!
+
+### 1. Read Official Kotlin, Coroutines, Serialization, IO & Ktor Guides (`rtx kt`)
+
+`rtx kt` extracts noise-free official reference sections **with complete runnable Kotlin code blocks intact** across `kotlin-docs` (377 pages, including official `kotlinx-coroutines-test`, `kotlinx-io`, `kotlinx-datetime`, and `kotlinx-serialization` manuals), `ktor-docs` (52 client & multiplatform pages), and `compose-multiplatform`:
+
+```bash
+# Kotlin 2.x language idioms, value classes, guard conditions, context parameters, time & UUIDs:
+rtx kt "coding conventions" "scope functions" "when guard conditions"
+rtx kt "inline value classes" "context parameters" "time measurement Instant" "uuids"
+
+# Official Kotlin Library Authors' API Guidelines (explicitApi, compatibility, mental complexity):
+rtx kt "api guidelines backward compatibility" "api guidelines simplicity explicit api"
+rtx kt "api guidelines predictability" "api guidelines minimizing mental complexity"
+
+# Structured concurrency, cancellation hygiene, Flow/StateFlow/Channel & deterministic runTest:
+rtx kt "coroutines cancellation NonCancellable" "shared mutable state Mutex"
+rtx kt "coroutines flow stateIn buffer conflate" "runTest backgroundScope StandardTestDispatcher"
+
+# kotlinx.serialization, kotlinx-io & Ktor Multiplatform Client (OkHttp, Darwin, streaming):
+rtx kt "json configuration coerceInputValues explicitNulls" "serialization polymorphism" --source kotlin-docs
+rtx kt "kotlinx-io Buffer Source Sink" --source kotlin-docs
+rtx kt "client engines okhttp darwin" "streaming responses ByteReadChannel" "io interoperability" --source ktor-docs
+```
+
+### 2. Cross-Check Synthesized Kotlin Ecosystem Engineering Handbooks (`rtx search --layer knowledge`)
+
+Query Layer 3 `knowledge/07-kotlin-and-ecosystem/` handbooks for production multiplatform patterns and subtle failure modes:
+
+```bash
+rtx search "sealed interface Transition explicitApi data class binary compatibility" --layer knowledge
+rtx search "CancellationException runCatching SingleFlight NonCancellable Mutex" --layer knowledge
+rtx search "readByteArray EOFException atomic fsync OkHttp ConnectionPool Darwin URLCache" --layer knowledge
+```
+
+Key non-negotiable Kotlin & KMP guardrails verified in `07-kotlin-and-ecosystem/`:
+- **Library API Evolution:** Enable `explicitApi()`; avoid `public data class` on published SDK boundaries (positional `componentN()` and `copy$default` break binary compatibility on field additions).
+- **Cancellation Discipline:** Never subclass `CancellationException` for domain/protocol errors, never swallow `CancellationException` inside `runCatching`, and wrap only bounded suspending cleanup in `withContext(NonCancellable)`.
+- **Concurrency Primitives:** `kotlinx.coroutines.sync.Mutex` is strictly **non-reentrant** (nested `withLock` deadlocks!); isolate Single-Flight shared `Deferred` lifecycles so one cancelled waiter never aborts surviving waiters.
+- **Streaming I/O & Ktor:** `Source.readByteArray(byteCount)` throws `EOFException` on short tail reads (use `readAtMostTo` / `transferTo`); allocate `OkHttpClient` `ConnectionPool` and `Dispatcher` **outside** Ktor's `engine { config {} }` (`preconfigured = sharedOkHttp`); use `prepareGet(url).execute { ... }` instead of `client.get(url)` for large streams; never add `slf4j-simple` to `commonMain`/`jvmMain` of a library.
+
+---
+
 ## CRITICAL: Swarm & Subagent Propagation Rule
 
 > **Subagents and Swarm workers start with a blank context and will NOT load `expressive-ui` on their own when handed a concrete file list.**
 >
-> Whenever you (as a Coordinator or Parent Agent) spawn **ANY** worker or subagent that designs, audits, or implements UI, layouts, navigation, player controls, settings, design tokens, or Skiko/Compose code, you **MUST** include this exact instruction in its `brief`:
+> Whenever you (as a Coordinator or Parent Agent) spawn **ANY** worker or subagent that designs, audits, or implements UI, layouts, navigation, player controls, settings, design tokens, Skiko/Compose code, **or** Kotlin SDKs, coroutines/Flow, serialization, streaming I/O, or Ktor client code, you **MUST** include this exact instruction in its `brief`:
 >
 > ```text
-> Load the expressive-ui skill first and run rtx spec / rtx component / rtx source before writing UI code.
+> Load the expressive-ui skill first and run rtx spec / rtx component / rtx kt / rtx api / rtx source before writing UI or Kotlin code.
 > ```
 
 ---
 
 ## Zero `javap` Needed: Inspect Exact Kotlin Defaults & Upstream Source (`rtx api` + `rtx source`)
 
-Never manually glob `.gradle/caches` with `javap` or guess experimental annotations, default parameter values, or internal Compose/Skiko behavior from memory!
+Never manually glob `.gradle/caches` with `javap` or guess experimental annotations, default parameter values, or internal Compose/Skiko/Kotlin/Ktor behavior from memory!
 
 ### 1. Check Parity, Opt-Ins & Kotlin Default Parameters (`rtx api`)
 
@@ -92,41 +137,44 @@ Never manually glob `.gradle/caches` with `javap` or guess experimental annotati
 # Check latest alpha/beta/rc/stable Maven versions and AndroidX vs CMP parity deltas
 rtx api material3 --diff
 
-# Batch-query symbols with Kotlin default parameter expressions + @OptIn status
+# Batch-query Compose or Kotlin ecosystem symbols across targets (common, jvm, android, desktop, ios, native)
 rtx api HorizontalMultiBrowseCarousel WideNavigationRail ButtonGroup --target common
-rtx api ListDetailSceneStrategy --target desktop
+rtx api kotlinx-coroutines-core ktor-client-core kotlinx-io-core --target common
+rtx api ktor-client-darwin --target ios
 ```
 
 Key checks before writing Kotlin/Compose code:
 - Inspect the `kotlin:` declaration lines for exact **default parameter expressions** (e.g., `flingBehavior = CarouselDefaults.singleAdvanceFlingBehavior(state = state)`).
-- Confirm whether the symbol requires `@OptIn(ExperimentalMaterial3ExpressiveApi::class)` or `@OptIn(ExperimentalMaterial3Api::class)`.
-- Compare `androidx:` vs `cmp:` signatures to prevent desktop/iOS compilation failures.
+- Confirm whether the symbol requires `@OptIn(ExperimentalMaterial3ExpressiveApi::class)` or `@OptIn(ExperimentalMaterial3Api::class)` (or whether `kotlin.uuid.Uuid` / `kotlin.time.Instant` / M3E symbols have already graduated to Stable!).
+- Compare `androidx:` vs `cmp:` and `--target ios` / `--target jvm` signatures to prevent desktop/iOS compilation failures.
 
 ### 2. Read Exact Upstream Kotlin KDoc & Implementation (`rtx source`)
 
-`rtx source` opens the locally cached Maven `*-sources.jar` archives (`material3`, `foundation`, `ui`, `adaptive`, `navigation3`, `skiko`) directly and prints exact line-numbered KDoc + Kotlin/Java implementation:
+`rtx source` opens the locally cached Maven `*-sources.jar` archives across **both** `compose-maven-api` (`material3`, `foundation`, `ui`, `adaptive`, `navigation3`, `skiko`) and `kotlin-maven-api` (`kt-stdlib`, `coroutines-core`, `coroutines-test`, `serialization-core`, `serialization-json`, `kotlinx-io`, `kotlinx-datetime`, `ktor-client-core`, `ktor-client-okhttp`, `ktor-client-darwin`, `okio`, `okhttp`) and prints exact line-numbered KDoc + Kotlin/Java implementation:
 
 ```bash
 rtx source HorizontalMultiBrowseCarousel
 rtx source TabRowDefaults.PrimaryIndicator
-rtx source WideNavigationRailItem
 rtx source SkiaLayer --artifact skiko
-rtx source SearchBar DockedSearchBar --limit 3 --context-lines 2
+rtx source Mutex --artifact coroutines-core
+rtx source OkHttpEngine --artifact ktor-client-okhttp
+rtx source DarwinClientEngineConfig --artifact ktor-client-darwin
+rtx source Buffer.readAtMostTo --artifact kotlinx-io
 ```
 
-Use `--artifact <filter>` (e.g., `cmp-material3`, `androidx-material3`, `foundation`, `ui`, `navigation3`, `skiko`), `--max-lines N`, or `--json` when needed.
+Use `--artifact <filter>`, `--context-lines N`, `--limit N`, `--max-lines N`, or `--json` when needed.
 
 ### 3. Source-Verified Upstream Hazards & Automatic Advisories (`rtx hazards`)
 
 During `rtx index` and `rtx sync`, deterministic probes scan the cached `*-sources.jar` files and record active/resolved upstream bugs and reflection ABI contracts in `.corpus/hazards.json` (auto-expiring to `resolved` when an upstream upgrade fixes the bug).
 
-- **Automatic Query-Time Injection**: `rtx component`, `rtx api`, `rtx source`, `rtx spec`, and `rtx search` automatically append a `[!UPSTREAM HAZARD]` advisory block (and `"hazards": [...]` in `--json`) whenever a queried component, symbol, or topic matches an active hazard — zero false positives on unaffected components.
+- **Automatic Query-Time Injection**: `rtx component`, `rtx api`, `rtx source`, `rtx spec`, `rtx kt`, and `rtx search` automatically append a `[!UPSTREAM HAZARD]` advisory block (and `"hazards": [...]` in `--json`) whenever a queried component, symbol, or topic matches an active hazard — zero false positives on unaffected symbols.
 - **Explicit Audit**: Inspect all active or resolved hazards, source evidence, and safe workarounds at any time:
 
 ```bash
 rtx hazards                 # Active upstream hazards only
 rtx hazards --all           # Include resolved hazards verified as fixed in current jars
-rtx hazards --severity high # Filter by severity (high, medium, info)
+rtx hazards --severity high # Filter by severity (critical, high, medium, low, info)
 rtx hazards --json          # Structured JSON output
 ```
 
@@ -145,13 +193,13 @@ rtx token surfaceContainer --category color
 
 ### Search Curated Engineering Handbooks & Mirrors (`rtx search`)
 
-Prefer curated `knowledge/` handbooks for Gradle BOM unification, Skiko `Direct3DRenderer` / `FrameDriver` native GPU interop, ProGuard / JDK AOT rules, and multi-input engineering:
+Prefer curated `knowledge/` handbooks for Gradle BOM & KMP build performance, Skiko `Direct3DRenderer` / `FrameDriver` native GPU interop, ProGuard / JDK AOT rules, multi-input engineering, and Kotlin/Coroutines/Serialization/IO/Ktor patterns:
 
 ```bash
 rtx search "Direct3DRenderer FrameDriver" --layer knowledge
 rtx search "compose-bom dual-target ProGuard AOT" --layer knowledge
+rtx search "Gradle daemon ParallelGC configuration cache" --layer knowledge
 rtx search "WindowSizeClass compact height landscape" --layer knowledge
-rtx search "ContextMenuArea long press" --layer knowledge
 rtx search "Navigation 3 NavDisplay backstack" --layer mirror --source compose-android
 ```
 
@@ -168,13 +216,13 @@ rtx copy "destructive button confirmation"
 
 ## Corpus Freshness & Verification
 
-Check corpus status and tracked Maven versions at any time:
+Check corpus status and tracked Maven versions across all 12 sources at any time:
 
 ```bash
 rtx status
 ```
 
-If `.corpus/index.db` or `source-index.json` needs rebuilding or refreshing:
+If `.corpus/index.db` or `source-index.json` needs rebuilding or verifying:
 
 ```bash
 rtx index
