@@ -1,6 +1,6 @@
 ---
 name: expressive-ui
-description: "Query the local Road to Expressive corpus via bare `rtx` commands (`rtx spec`, `rtx component`, `rtx kt`, `rtx api`, `rtx source`, `rtx hazards`, `rtx token`, `rtx copy`, `rtx search`) for Material 3 Expressive official design specs & tokens, Kotlin 2.x language idioms & Library Authors' API Guidelines, `kotlinx.coroutines`/`Flow` structured concurrency, `kotlinx.serialization`, `kotlinx-io`/`okio` streaming, Ktor Multiplatform Client (`OkHttp`/`Darwin`), source-verified upstream Compose/M3/Skiko hazards, cached `*-sources.jar` Kotlin source & default parameters, Gradle Compose BOM / KMP build engineering, Skiko GPU interop (`Direct3DRenderer`, `FrameDriver`), cross-platform HIG, and UX writing / AP Style rules. Use whenever designing, explaining, reviewing, upgrading, or implementing Compose UI, Kotlin SDKs/APIs, coroutines, serialization/IO, Ktor clients, Gradle KMP dependencies, desktop/iOS runtime interop, adaptive layouts, design tokens, or UI copy."
+description: "Query the local Road to Expressive corpus via bare `rtx` commands (`rtx spec`, `rtx component`, `rtx kt`, `rtx api`, `rtx source`, `rtx hazards`, `rtx token`, `rtx copy`, `rtx search`) for Material 3 Expressive official design specs & tokens, Android Core Platform guides (`android-platform`: Components/IPC, Background Work, Performance/ANR, Architecture/Lifecycle, Core Views), Kotlin 2.x language idioms & Library Authors' API Guidelines, `kotlinx.coroutines`/`Flow` structured concurrency, `kotlinx.serialization`, `kotlinx-io`/`okio` streaming, Ktor Multiplatform Client (`OkHttp`/`Darwin`), source-verified upstream Compose/M3/Skiko hazards, cached `*-sources.jar` Kotlin source & default parameters, Gradle Compose BOM / KMP build engineering, Skiko GPU interop (`Direct3DRenderer`, `FrameDriver`), cross-platform HIG, and UX writing / AP Style rules. Use whenever designing, explaining, reviewing, upgrading, or implementing Compose UI, Android Core Platform components, Kotlin SDKs/APIs, coroutines, serialization/IO, Ktor clients, Gradle KMP dependencies, desktop/iOS runtime interop, adaptive layouts, design tokens, or UI copy."
 ---
 
 # Expressive UI & Kotlin Multiplatform Corpus Skill (`rtx`)
@@ -201,6 +201,8 @@ rtx search "compose-bom dual-target ProGuard AOT" --layer knowledge
 rtx search "Gradle daemon ParallelGC configuration cache" --layer knowledge
 rtx search "WindowSizeClass compact height landscape" --layer knowledge
 rtx search "Navigation 3 NavDisplay backstack" --layer mirror --source compose-android
+rtx search "Handler Looper Binder" --source android-platform
+rtx search "WorkManager foreground service ANR" --source android-platform
 ```
 
 ### Query UX Writing & AP Style Rules (`rtx copy`)
@@ -216,7 +218,7 @@ rtx copy "destructive button confirmation"
 
 ## Corpus Freshness & Verification
 
-Check corpus status and tracked Maven versions across all 12 sources at any time:
+Check corpus status and tracked Maven versions across all 13 sources at any time:
 
 ```bash
 rtx status

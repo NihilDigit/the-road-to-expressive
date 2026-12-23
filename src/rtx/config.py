@@ -13,6 +13,7 @@ EXPECTED_SOURCES: tuple[str, ...] = (
     "m3-expressive",
     "google-design",
     "compose-android",
+    "android-platform",
     "compose-multiplatform",
     "compose-maven-api",
     "kotlin-docs",

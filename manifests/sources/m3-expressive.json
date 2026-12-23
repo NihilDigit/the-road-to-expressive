@@ -2,24 +2,24 @@
   "source_id": "m3-expressive",
   "name": "Material Design 3 Expressive (m3.material.io)",
   "base_url": "https://m3.material.io",
-  "fetched_at": "2026-11-20T13:14:35Z",
-  "page_count": 96,
+  "fetched_at": "2026-12-23T10:11:30Z",
+  "page_count": 97,
   "asset_count": 0,
   "failed_count": 0,
   "status": "ok",
-  "upstream_version": "2026-11-19_06-20-01",
+  "upstream_version": "2026-12-17_12-20-16",
   "versions": {
-    "carbon_version": "2026-11-19_06-20-01",
-    "dsdb_version": "41.1.12",
+    "carbon_version": "2026-12-17_12-20-16",
+    "dsdb_version": "",
     "dsdb_revision_create_time": "2026-05-27T22:44:15.009106Z"
   },
   "sections": {
-    "blog-expressive": 7,
+    "blog-expressive": 8,
     "components": 39,
     "develop": 5,
     "foundations": 28,
     "overview": 1,
     "styles": 16
   },
-  "notes": "Mirrored all 96 M3 Carbon routes including M3 Expressive blog/feature routes, foundations, styles, components, and develop; extracted 117 flat tokens and 37 component token tables into manifests/tokens/m3-expressive-tokens.json."
+  "notes": "Mirrored all 97 M3 Carbon routes including M3 Expressive blog/feature routes, foundations, styles, components, and develop; extracted 117 flat tokens and 37 component token tables into manifests/tokens/m3-expressive-tokens.json."
 }

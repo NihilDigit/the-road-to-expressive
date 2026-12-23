@@ -10,13 +10,13 @@
     "https://styleguide.mailchimp.com/sitemap.xml",
     "https://digital.gov/guides/plain-language/"
   ],
-  "fetched_at": "2026-11-20T13:15:34Z",
-  "version": "2026-11-20T13:15:34Z",
-  "page_count": 206,
-  "markdown_count": 206,
+  "fetched_at": "2026-12-23T10:15:23Z",
+  "version": "2026-12-23T10:15:23Z",
+  "page_count": 207,
+  "markdown_count": 207,
   "page_error_count": 0,
   "page_skipped_count": 0,
-  "cache_hits": 0,
+  "cache_hits": 18,
   "assets_skipped": true,
   "asset_count": 0,
   "robots_checked": [
@@ -853,6 +853,13 @@
       "section": "Microsoft Writing Style Guide / Accessibility guidelines and requirements",
       "url": "https://learn.microsoft.com/en-us/style-guide/accessibility/graphics-design-media",
       "relpath": "microsoft-style/accessibility/graphics-design-media.md",
+      "status": "ok"
+    },
+    {
+      "title": "Accessibility considerations for special characters",
+      "section": "Microsoft Writing Style Guide / Accessibility guidelines and requirements",
+      "url": "https://learn.microsoft.com/en-us/style-guide/accessibility/special-characters",
+      "relpath": "microsoft-style/accessibility/special-characters.md",
       "status": "ok"
     },
     {

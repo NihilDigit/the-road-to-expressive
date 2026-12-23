@@ -1,6 +1,6 @@
 # Bleeding-Edge Compose & Material 3 Expressive Version Matrix
 
-> **Snapshot Timestamp:** `2026-11-18T12:21:52Z`  
+> **Snapshot Timestamp:** `2026-12-23T10:05:34Z`  
 > **Authoritative Sources:** `manifests/api/compose-versions.json`, `manifests/api/material3-expressive-surface.json`, `.corpus/compose-maven-api/pages/versions-and-boms.md`, `.corpus/compose-maven-api/pages/parity-diff.md`.  
 > **CLI Queries:** Run `uv run rtx status` and `uv run rtx api <Symbol> --diff` to inspect live pinned bytecode signatures.
 
@@ -27,21 +27,21 @@ Compose Multiplatform (CMP) projects compile `commonMain` against **two distinct
 
 ---
 
-## 2. Live Maven Version Matrix (`2026-11-18`)
+## 2. Live Maven Version Matrix (`2026-12-23`)
 
 ### 2.1 AndroidX (Google Maven) vs. JetBrains CMP (Maven Central)
 
 | Component Family | AndroidX Coordinate (`dl.google.com`) | AndroidX Stable | AndroidX Latest Pre-Release | JetBrains CMP Coordinate (`repo1.maven.org`) | CMP Stable | CMP Latest Pre-Release |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Compose BOM (Stable)** | `androidx.compose:compose-bom` | `2026.09.00` | `-` | *(N/A — explicit coordinates)* | `-` | `-` |
-| **Compose BOM (Alpha / Beta)** | `androidx.compose:compose-bom-alpha` / `-beta` | `2026.11.00` | `-` (tracks latest pre-release train) | *(N/A)* | `-` | `-` |
-| **Compose Plugin / Core (`runtime`, `ui`, `ui-graphics`, `foundation`, `animation`)** | `androidx.compose.ui:ui` (etc.) | `1.12.1` | `1.13.0-rc01` (`alpha03`, `beta02`) | `org.jetbrains.compose:compose-gradle-plugin` & core modules | `1.12.2` | **`1.13.0-rc01`** (`beta02`, `alpha02`) |
-| **Skiko AWT (Desktop Rendering)** | *(Android HWUI)* | `-` | `-` | `org.jetbrains.skiko:skiko-awt` | **`0.156.1`** | `0.152.0-alpha02` |
-| **Material 3 (incl. Expressive)** | `androidx.compose.material3:material3` | `1.4.0` | **`1.5.0-rc01`** (`beta02`, `alpha29`) | `org.jetbrains.compose.material3:material3` | `1.9.0` | **`1.13.0-rc01`** (`beta02`, `alpha02`) |
-| **Adaptive Navigation Suite** | `androidx.compose.material3:material3-adaptive-navigation-suite` | `1.4.0` | **`1.5.0-rc01`** (`beta02`, `alpha29`) | `org.jetbrains.compose.material3:material3-adaptive-navigation-suite` | `1.9.0` | **`1.13.0-rc01`** (`beta02`, `alpha02`) |
-| **Material 3 Adaptive (`adaptive`, `adaptive-layout`, `adaptive-navigation`, `adaptive-navigation3`)** | `androidx.compose.material3.adaptive:adaptive*` | `1.3.0` | **`1.4.0-alpha03`** (`1.3.0-rc01`, `beta02`) | `org.jetbrains.compose.material3.adaptive:adaptive*` | `1.3.0` | **`1.4.0-alpha01`** (`1.3.0-rc01`, `beta02`) |
-| **Navigation 3 (`runtime`, `ui`)** | `androidx.navigation3:navigation3-runtime` / `navigation3-ui` | `1.2.1` | **`1.3.0-alpha04`** (`1.2.0-rc01`) | `org.jetbrains.androidx.navigation3:navigation3-ui` | **`1.2.0`** | `1.2.0-alpha02` / `beta01` / `rc01` |
-| **Lifecycle ViewModel Compose / Nav3** | `androidx.lifecycle:lifecycle-viewmodel-compose` / `-navigation3` | `2.11.0` | `2.12.0-alpha05` (`2.11.0-rc01`) | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose` / `-navigation3` | **`2.11.0`** | `2.11.0-alpha03` / `beta02` / `rc01` |
+| **Compose BOM (Stable)** | `androidx.compose:compose-bom` | **`2026.12.00`** | `-` | *(N/A — explicit coordinates)* | `-` | `-` |
+| **Compose BOM (Alpha / Beta)** | `androidx.compose:compose-bom-alpha` / `-beta` | `2026.12.01` / `2026.12.00` | `-` (tracks latest pre-release train) | *(N/A)* | `-` | `-` |
+| **Compose Plugin / Core (`runtime`, `ui`, `ui-graphics`, `foundation`, `animation`)** | `androidx.compose.ui:ui` (etc.) | **`1.13.1`** | `1.14.0-alpha03` | `org.jetbrains.compose:compose-gradle-plugin` & core modules | **`1.13.0`** | **`1.14.0-alpha01`** |
+| **Skiko AWT (Desktop Rendering)** | *(Android HWUI)* | `-` | `-` | `org.jetbrains.skiko:skiko-awt` | **`0.158.0`** | `0.152.0-alpha02` |
+| **Material 3 (incl. Expressive)** | `androidx.compose.material3:material3` | **`1.5.0`** | **`1.6.0-alpha03`** | `org.jetbrains.compose.material3:material3` | **`1.13.0`** | **`1.14.0-alpha01`** |
+| **Adaptive Navigation Suite** | `androidx.compose.material3:material3-adaptive-navigation-suite` | **`1.5.0`** | **`1.6.0-alpha03`** | `org.jetbrains.compose.material3:material3-adaptive-navigation-suite` | **`1.13.0`** | **`1.14.0-alpha01`** |
+| **Material 3 Adaptive (`adaptive`, `adaptive-layout`, `adaptive-navigation`, `adaptive-navigation3`)** | `androidx.compose.material3.adaptive:adaptive*` | `1.3.0` | **`1.4.0-alpha03`** | `org.jetbrains.compose.material3.adaptive:adaptive*` | `1.3.0` | **`1.4.0-alpha01`** |
+| **Navigation 3 (`runtime`, `ui`)** | `androidx.navigation3:navigation3-runtime` / `navigation3-ui` | **`1.2.2`** | **`1.3.0-alpha07`** | `org.jetbrains.androidx.navigation3:navigation3-ui` | **`1.2.0`** | **`1.3.0-alpha01`** |
+| **Lifecycle ViewModel Compose / Nav3** | `androidx.lifecycle:lifecycle-viewmodel-compose` / `-navigation3` | **`2.11.1`** | `2.12.0-rc01` | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose` / `-navigation3` | **`2.11.0`** | `2.11.0-rc01` |
 
 ### 2.2 BOM Pin Breakdown (`compose-bom` `2026.09.00` vs. `compose-bom-alpha` `2026.11.00`)
 

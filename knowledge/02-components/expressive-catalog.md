@@ -1,12 +1,12 @@
-# Material 3 Expressive Component Catalog (Compose `1.5.0-rc01` / CMP `1.13.0-rc01`)
+# Material 3 Expressive Component Catalog (Compose `1.5.0` / `1.6.0-alpha03` & CMP `1.13.0` / `1.14.0-alpha01`)
 
 > **Scope:** Component-by-component engineering reference for the 14 new and updated **Material 3 Expressive (`M3E`)** components—covering anatomy, exact tokens (`dp`), when-to-use vs. avoid rules, verified Compose signatures, and `@OptIn` / cross-target parity status from `manifests/api/material3-expressive-surface.json`.
 
 ---
 
-## 1. Graduation & Opt-In Quick Matrix (`1.5.0-rc01` vs. `1.13.0-rc01`)
+## 1. Graduation & Opt-In Quick Matrix (`1.5.0` / `1.6.0-alpha03` vs. `1.13.0` / `1.14.0-alpha01`)
 
-| Component | Compose Entry Point(s) | Opt-In Status (AndroidX `1.5.0-rc01` & CMP `1.13.0-rc01`) | Cross-Target Parity |
+| Component | Compose Entry Point(s) | Opt-In Status (AndroidX `1.5.0`+ & CMP `1.13.0`+) | Cross-Target Parity |
 | --- | --- | --- | --- |
 | **Button Group** | `ButtonGroup`, `ButtonGroupDefaults`, `ButtonGroupScope` | Graduated (Stable) | `identical` |
 | **Split Button** | `SplitButtonLayout`, `SplitButtonDefaults` | Graduated (Stable) | `identical` |

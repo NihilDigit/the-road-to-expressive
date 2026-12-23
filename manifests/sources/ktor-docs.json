@@ -2,23 +2,33 @@
   "source_id": "ktor-docs",
   "name": "Ktor Client & Multiplatform Official Documentation",
   "base_url": "https://ktor.io",
-  "fetched_at": "2026-12-03T15:28:56Z",
-  "page_count": 52,
+  "fetched_at": "2026-12-23T10:10:19Z",
+  "page_count": 63,
   "asset_count": 0,
   "failed_count": 0,
   "status": "ok",
-  "upstream_version": "Ktor 3.6.2",
+  "upstream_version": "Ktor 3.6.3",
   "versions": {
-    "ktor_docs": "3.6.2",
+    "ktor_docs": "3.6.3",
     "product_url": "https://ktor.io/"
   },
   "sections": {
-    "Welcome": 1,
-    "Ktor Client": 38,
-    "Integrations": 2,
-    "I/O Interoperability": 1,
-    "Releases": 9,
+    "Home": 1,
+    "What's new": 1,
+    "Developing applications": 18,
+    "Deployment": 10,
+    "Get started with Ktor Client": 2,
+    "Setting up a client": 8,
+    "Requests and responses": 9,
+    "Testing": 1,
+    "Custom plugins": 1,
+    "Build a full-stack application with Kotlin Multiplatform": 1,
+    "First steps with Kotlin RPC": 1,
+    "I/O interoperability": 1,
+    "Ktor releases": 1,
+    "Earlier versions": 4,
+    "Migration guides": 3,
     "FAQ": 1
   },
-  "notes": "Mirrored Client + Multiplatform branches via ktor.io/docs/HelpTOC.json in 7.8s. Pruned 0 stale pages."
+  "notes": "Mirrored Client + Multiplatform branches via ktor.io/docs/HelpTOC.json in 6.0s. Pruned 0 stale pages."
 }

@@ -839,7 +839,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_search = sub.add_parser("search", help="BM25 search across knowledge, mirrors, APIs, and tokens")
     p_search.add_argument("query", nargs="+", help="Search query")
-    p_search.add_argument("--source", help="Filter by source_id (e.g. m3-expressive, apple-hig)")
+    p_search.add_argument("--source", help="Filter by source_id (e.g. m3-expressive, android-platform, apple-hig)")
     p_search.add_argument(
         "--layer",
         choices=["knowledge", "mirror", "api", "tokens"],

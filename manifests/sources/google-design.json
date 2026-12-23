@@ -2,12 +2,12 @@
   "source_id": "google-design",
   "name": "Google Design & Material Color Utilities",
   "base_url": "https://design.google",
-  "fetched_at": "2026-11-20T13:13:21Z",
+  "fetched_at": "2026-12-23T10:07:41Z",
   "page_count": 98,
   "asset_count": 0,
   "failed_count": 3,
   "status": "ok",
-  "upstream_version": "2026-11-20",
+  "upstream_version": "2026-12-23",
   "versions": {
     "design_google_articles": "80",
     "material_color_utilities": "18"

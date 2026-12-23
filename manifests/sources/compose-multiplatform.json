@@ -2,20 +2,20 @@
   "source_id": "compose-multiplatform",
   "name": "Compose Multiplatform & KMP Official Documentation",
   "base_url": "https://kotlinlang.org",
-  "fetched_at": "2026-11-20T13:13:19Z",
-  "page_count": 399,
+  "fetched_at": "2026-12-23T10:07:38Z",
+  "page_count": 406,
   "asset_count": 0,
   "failed_count": 0,
   "status": "ok",
-  "upstream_version": "Kotlin 2.4.21",
+  "upstream_version": "Kotlin 2.5.0",
   "versions": {
-    "kotlin_docs": "2.4.21",
-    "docs_build": "https://github.com/JetBrains/kotlin/releases/tag/v2.4.21"
+    "kotlin_docs": "2.5.0",
+    "docs_build": "https://github.com/JetBrains/kotlin/releases/tag/v2.5.0"
   },
   "sections": {
-    "KMP Guide": 68,
-    "Compose Multiplatform": 64,
+    "KMP Guide": 72,
+    "Compose Multiplatform": 67,
     "Dokka API Reference": 267
   },
-  "notes": "Mirrored via HelpTOC.json + Dokka /api/compose-multiplatform/ sitemap in 37.6s. Pruned 0 stale pages."
+  "notes": "Mirrored via HelpTOC.json + Dokka /api/compose-multiplatform/ sitemap in 16.0s. Pruned 1 stale pages."
 }

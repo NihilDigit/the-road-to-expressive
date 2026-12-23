@@ -907,3 +907,54 @@ def test_component_dossier_noise_free_and_spec_and_source(
     assert all("internal fun " not in s for sym in comp_search["compose_apis"] for s in sym.get("kotlin_signatures", []))
 
 
+def test_android_platform_source_registered_searchable_and_excluded_from_spec(tmp_path: Path) -> None:
+    from rtx.config import EXPECTED_SOURCES, discover_sources
+
+    assert "android-platform" in EXPECTED_SOURCES
+
+    paths = _seed_repo(tmp_path)
+    discovered = {a.source_id for a in discover_sources(paths)}
+    assert "android-platform" in discovered
+
+    pages = tmp_path / ".corpus" / "android-platform" / "pages" / "guide" / "components"
+    pages.mkdir(parents=True, exist_ok=True)
+    meta = PageMetadata(
+        source_id="android-platform",
+        url="https://developer.android.com/guide/components/processes-and-threads",
+        title="Processes and threads overview",
+        section="components",
+        fetched_at="2026-12-22T00:00:00Z",
+        last_modified="",
+        sha256="deadbeef",
+    )
+    (pages / "processes-and-threads.md").write_text(
+        format_page_frontmatter(meta)
+        + "# Processes and threads overview\n\n## IPC and Binder\n\nUse Handler, Looper, and Binder IPC safely on Android.\n",
+        encoding="utf-8",
+    )
+    manifest = SourceManifest(
+        source_id="android-platform",
+        name="Android Core Platform Documentation",
+        base_url="https://developer.android.com",
+        fetched_at="2026-12-22T00:00:00Z",
+        page_count=1,
+        status="ok",
+        upstream_version="developer.android.com",
+    )
+    manifest.write_json(tmp_path / ".corpus" / "android-platform" / "manifest.json")
+    manifest.write_json(tmp_path / "manifests" / "sources" / "android-platform.json")
+
+    build_index(paths)
+
+    filtered_hits = search_corpus(paths, "Handler Looper Binder", source="android-platform", limit=5)
+    assert filtered_hits
+    assert all(h.source_id == "android-platform" for h in filtered_hits)
+
+    general_hits = search_corpus(paths, "Handler Looper Binder", limit=5)
+    assert any(h.source_id == "android-platform" for h in general_hits)
+
+    spec_res = query_spec(paths, "Handler Looper Binder")
+    assert all(sec["source_id"] != "android-platform" for sec in spec_res["sections"])
+
+
+

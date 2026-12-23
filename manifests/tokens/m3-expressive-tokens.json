@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
   "source": "https://m3.material.io",
-  "generated_at": "2026-11-20T13:14:35Z",
-  "carbon_version": "2026-11-19_06-20-01",
-  "dsdb_version": "41.1.12",
+  "generated_at": "2026-12-23T10:11:30Z",
+  "carbon_version": "2026-12-17_12-20-16",
+  "dsdb_version": "",
   "dsdb_revision_create_time": "2026-05-27T22:44:15.009106Z",
   "color": {
     "hct_spec_notes": {
@@ -11647,7 +11647,7 @@
       "display_names": [
         "Chips"
       ],
-      "token_count": 316,
+      "token_count": 391,
       "tokens": [
         {
           "token": "md.comp.assist-chip.container.height",
@@ -14492,6 +14492,681 @@
           "context": "default",
           "value": "md.sys.color.primary",
           "resolved_value": "#0B57D0"
+        },
+        {
+          "token": "md.comp.chips.avatar.shape",
+          "display_name": "Chips avatar shape",
+          "type": "SHAPE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.shape.corner.full",
+          "resolved_value": "Circular (Full)"
+        },
+        {
+          "token": "md.comp.chips.avatar.size",
+          "display_name": "Chips avatar size",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "24dp",
+          "resolved_value": "24dp"
+        },
+        {
+          "token": "md.comp.chips.container.elevation",
+          "display_name": "Chips container elevation",
+          "type": "ELEVATION",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.elevation.level0",
+          "resolved_value": "0dp"
+        },
+        {
+          "token": "md.comp.chips.container.height",
+          "display_name": "Chips container height",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "32dp",
+          "resolved_value": "32dp"
+        },
+        {
+          "token": "md.comp.chips.disabled.avatar.opacity",
+          "display_name": "Chips disabled avatar opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.chips.disabled.label-text.color",
+          "display_name": "Chips disabled label text color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-surface",
+          "resolved_value": "#1F1F1F"
+        },
+        {
+          "token": "md.comp.chips.disabled.label-text.opacity",
+          "display_name": "Chips disabled label text opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.chips.disabled.leading-icon.color",
+          "display_name": "Chips disabled leading icon color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-surface",
+          "resolved_value": "#1F1F1F"
+        },
+        {
+          "token": "md.comp.chips.disabled.leading-icon.opacity",
+          "display_name": "Chips disabled leading icon opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.chips.disabled.trailing-icon.color",
+          "display_name": "Chips disabled trailing icon color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-surface",
+          "resolved_value": "#1F1F1F"
+        },
+        {
+          "token": "md.comp.chips.disabled.trailing-icon.opacity",
+          "display_name": "Chips disabled trailing icon opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.chips.dragged.container.elevation",
+          "display_name": "Chips dragged container elevation",
+          "type": "ELEVATION",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.elevation.level4",
+          "resolved_value": "8dp"
+        },
+        {
+          "token": "md.comp.chips.dragged.state-layer.opacity",
+          "display_name": "Chips dragged state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.dragged.state-layer-opacity",
+          "resolved_value": "0.16"
+        },
+        {
+          "token": "md.comp.chips.filter.elevated.container.elevation",
+          "display_name": "Filter chips elevated container elevation",
+          "type": "ELEVATION",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.elevation.level1",
+          "resolved_value": "1dp"
+        },
+        {
+          "token": "md.comp.chips.filter.elevated.hovered.container.elevation",
+          "display_name": "Filter chips elevated hovered container elevation",
+          "type": "ELEVATION",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.elevation.level2",
+          "resolved_value": "3dp"
+        },
+        {
+          "token": "md.comp.chips.filter.elevated.unselected.outline.width",
+          "display_name": "Filter chips unselected container elevated outline width",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "0dp",
+          "resolved_value": "0dp"
+        },
+        {
+          "token": "md.comp.chips.filter.padding.leading",
+          "display_name": "Filter chips leading padding",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space200",
+          "resolved_value": "16dp"
+        },
+        {
+          "token": "md.comp.chips.filter.padding.trailing",
+          "display_name": "Filter chips trailing padding",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space200",
+          "resolved_value": "16dp"
+        },
+        {
+          "token": "md.comp.chips.focused.indicator.color",
+          "display_name": "Chips focused focus ring indicator color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.secondary",
+          "resolved_value": "#00639B"
+        },
+        {
+          "token": "md.comp.chips.focused.indicator.offset",
+          "display_name": "Chips focused focus ring indicator offset",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.focus-indicator.outer-offset",
+          "resolved_value": "2dp"
+        },
+        {
+          "token": "md.comp.chips.focused.indicator.outline.offset",
+          "display_name": "Chips focused focus ring indicator outline offset",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.focus-indicator.outer-offset",
+          "resolved_value": "2dp"
+        },
+        {
+          "token": "md.comp.chips.focused.indicator.thickness",
+          "display_name": "Chips focused focus ring indicator thickness",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.focus-indicator.thickness",
+          "resolved_value": "3dp"
+        },
+        {
+          "token": "md.comp.chips.focused.state-layer.opacity",
+          "display_name": "Chips focused state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.focus.state-layer-opacity",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.chips.gap.horizontal",
+          "display_name": "Chips horizontal gap",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space50",
+          "resolved_value": "4dp"
+        },
+        {
+          "token": "md.comp.chips.height",
+          "display_name": "Chips container height",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "32dp",
+          "resolved_value": "32dp"
+        },
+        {
+          "token": "md.comp.chips.hovered.container.elevation",
+          "display_name": "Chips hovered container elevation",
+          "type": "ELEVATION",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.elevation.level1",
+          "resolved_value": "1dp"
+        },
+        {
+          "token": "md.comp.chips.hovered.state-layer.opacity",
+          "display_name": "Chips hovered state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.hover.state-layer-opacity",
+          "resolved_value": "0.08"
+        },
+        {
+          "token": "md.comp.chips.input.padding.leading",
+          "display_name": "Input chips leading padding",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space150",
+          "resolved_value": "12dp"
+        },
+        {
+          "token": "md.comp.chips.input.padding.trailing",
+          "display_name": "Input chips trailing padding",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space150",
+          "resolved_value": "12dp"
+        },
+        {
+          "token": "md.comp.chips.input.with-avatar.padding.leading",
+          "display_name": "Input chips with avatar leading padding",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space50",
+          "resolved_value": "4dp"
+        },
+        {
+          "token": "md.comp.chips.input.with-avatar.unselected.container.shape",
+          "display_name": "Chips with avatar unselected container shape",
+          "type": "SHAPE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.shape.corner.full",
+          "resolved_value": "Circular (Full)"
+        },
+        {
+          "token": "md.comp.chips.label-text",
+          "display_name": "Chips label text",
+          "type": "TYPOGRAPHY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.typescale.label-large",
+          "resolved_value": "fontNameTokenName=md.sys.typescale.label-large.font, fontWeightTokenName=md.sys.typescale.label-large.weight, fontSizeTokenName=md.sys.typescale.label-large.size, fontTrackingTokenName=md.sys.typescale.label-large.tracking, lineHeightTokenName=md.sys.typescale.label-large.line-height"
+        },
+        {
+          "token": "md.comp.chips.label-text.type",
+          "display_name": "Chips label text type",
+          "type": "TYPOGRAPHY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.typescale.label-large",
+          "resolved_value": "fontNameTokenName=md.sys.typescale.label-large.font, fontWeightTokenName=md.sys.typescale.label-large.weight, fontSizeTokenName=md.sys.typescale.label-large.size, fontTrackingTokenName=md.sys.typescale.label-large.tracking, lineHeightTokenName=md.sys.typescale.label-large.line-height"
+        },
+        {
+          "token": "md.comp.chips.leading-icon.size",
+          "display_name": "Chips leading icon size",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "18dp",
+          "resolved_value": "18dp"
+        },
+        {
+          "token": "md.comp.chips.padding.bottom",
+          "display_name": "Chips bottom padding ",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space75",
+          "resolved_value": "6dp"
+        },
+        {
+          "token": "md.comp.chips.padding.top",
+          "display_name": "Chips top padding ",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space75",
+          "resolved_value": "6dp"
+        },
+        {
+          "token": "md.comp.chips.padding.vertical",
+          "display_name": "Chips vertical padding",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space75",
+          "resolved_value": "6dp"
+        },
+        {
+          "token": "md.comp.chips.pressed.container.shape",
+          "display_name": "Chips pressed container shape",
+          "type": "SHAPE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.shape.corner.small",
+          "resolved_value": "Rounded(8dp)"
+        },
+        {
+          "token": "md.comp.chips.pressed.container.shape.motion",
+          "display_name": "Chips pressed container shape motion",
+          "type": "CUSTOM_COMPOSITE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.motion.spring.fast.spatial",
+          "resolved_value": "damping=md.sys.motion.spring.fast.spatial.damping, stiffness=md.sys.motion.spring.fast.spatial.stiffness"
+        },
+        {
+          "token": "md.comp.chips.pressed.shape",
+          "display_name": "Chips pressed shape",
+          "type": "SHAPE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.shape.corner.small",
+          "resolved_value": "Rounded(8dp)"
+        },
+        {
+          "token": "md.comp.chips.pressed.shape.motion",
+          "display_name": "Chips pressed shape motion",
+          "type": "CUSTOM_COMPOSITE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.motion.spring.fast.spatial",
+          "resolved_value": "damping=md.sys.motion.spring.fast.spatial.damping, stiffness=md.sys.motion.spring.fast.spatial.stiffness"
+        },
+        {
+          "token": "md.comp.chips.pressed.state-layer.opacity",
+          "display_name": "Chips pressed state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.pressed.state-layer-opacity",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.chips.selected.container.color",
+          "display_name": "Chips selected container color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.secondary-container",
+          "resolved_value": "#C2E7FF"
+        },
+        {
+          "token": "md.comp.chips.selected.container.shape",
+          "display_name": "Chips selected container shape",
+          "type": "SHAPE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.shape.corner.full",
+          "resolved_value": "Circular (Full)"
+        },
+        {
+          "token": "md.comp.chips.selected.disabled.container.color",
+          "display_name": "Chips disabled selected container color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-surface",
+          "resolved_value": "#1F1F1F"
+        },
+        {
+          "token": "md.comp.chips.selected.disabled.container.opacity",
+          "display_name": "Chips disabled selected container opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "0.1",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.chips.selected.dragged.state-layer.opacity",
+          "display_name": "Chips dragged selected state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.dragged.state-layer-opacity",
+          "resolved_value": "0.16"
+        },
+        {
+          "token": "md.comp.chips.selected.focused.state-layer.opacity",
+          "display_name": "Chips focused selected state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.focus.state-layer-opacity",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.chips.selected.hovered.state-layer.opacity",
+          "display_name": "Chips hovered selected state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.hover.state-layer-opacity",
+          "resolved_value": "0.08"
+        },
+        {
+          "token": "md.comp.chips.selected.label-text.color",
+          "display_name": "Chips selected label text color ",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-secondary-container",
+          "resolved_value": "#004A77"
+        },
+        {
+          "token": "md.comp.chips.selected.leading-icon.color",
+          "display_name": "Chips selected leading icon color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-secondary-container",
+          "resolved_value": "#004A77"
+        },
+        {
+          "token": "md.comp.chips.selected.outline.width",
+          "display_name": "Chips selected container outline width",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "0dp",
+          "resolved_value": "0dp"
+        },
+        {
+          "token": "md.comp.chips.selected.pressed.state-layer.opacity",
+          "display_name": "Chips pressed selected state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.pressed.state-layer-opacity",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.chips.selected.shape",
+          "display_name": "Chips selected container shape",
+          "type": "SHAPE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.shape.corner.full",
+          "resolved_value": "Circular (Full)"
+        },
+        {
+          "token": "md.comp.chips.selected.state-layer.color",
+          "display_name": "Chips selected state layer color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-secondary-container",
+          "resolved_value": "#004A77"
+        },
+        {
+          "token": "md.comp.chips.selected.trailing-icon.color",
+          "display_name": "Chips selected trailing icon color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-secondary-container",
+          "resolved_value": "#004A77"
+        },
+        {
+          "token": "md.comp.chips.state-layer.opacity",
+          "display_name": "Chips state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "0",
+          "resolved_value": "0"
+        },
+        {
+          "token": "md.comp.chips.trailing-icon.size",
+          "display_name": "Chips trailing icon size",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "18dp",
+          "resolved_value": "18dp"
+        },
+        {
+          "token": "md.comp.chips.unselected.container.shape",
+          "display_name": "Chips unselected container shape",
+          "type": "SHAPE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.shape.corner.medium",
+          "resolved_value": "Rounded(12dp)"
+        },
+        {
+          "token": "md.comp.chips.unselected.disabled.outline.color",
+          "display_name": "Chips disabled unselected outline color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-surface",
+          "resolved_value": "#1F1F1F"
+        },
+        {
+          "token": "md.comp.chips.unselected.disabled.outline.opacity",
+          "display_name": "Chips disabled unselected outline opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "0.1",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.chips.unselected.dragged.state-layer.opacity",
+          "display_name": "Chips dragged unselected state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.dragged.state-layer-opacity",
+          "resolved_value": "0.16"
+        },
+        {
+          "token": "md.comp.chips.unselected.focused.state-layer.opacity",
+          "display_name": "Chips focused unselected state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.focus.state-layer-opacity",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.chips.unselected.hovered.state-layer.opacity",
+          "display_name": "Chips hovered unselected state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.hover.state-layer-opacity",
+          "resolved_value": "0.08"
+        },
+        {
+          "token": "md.comp.chips.unselected.label-text.color",
+          "display_name": "Chips unselected label text color ",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-surface-variant",
+          "resolved_value": "#444746"
+        },
+        {
+          "token": "md.comp.chips.unselected.leading-icon.color",
+          "display_name": "Chips unselected leading icon color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-surface-variant",
+          "resolved_value": "#444746"
+        },
+        {
+          "token": "md.comp.chips.unselected.outline.color",
+          "display_name": "Chips unselected container outline color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.outline-variant",
+          "resolved_value": "#C4C7C5"
+        },
+        {
+          "token": "md.comp.chips.unselected.outline.width",
+          "display_name": "Chips unselected container outline width",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "1dp",
+          "resolved_value": "1dp"
+        },
+        {
+          "token": "md.comp.chips.unselected.pressed.state-layer.opacity",
+          "display_name": "Chips pressed unselected state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.state.pressed.state-layer-opacity",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.chips.unselected.shape",
+          "display_name": "Chips unselected container shape",
+          "type": "SHAPE",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.shape.corner.medium",
+          "resolved_value": "Rounded(12dp)"
+        },
+        {
+          "token": "md.comp.chips.unselected.state-layer.color",
+          "display_name": "Chips unselected state layer color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-surface-variant",
+          "resolved_value": "#444746"
+        },
+        {
+          "token": "md.comp.chips.unselected.trailing-icon.color",
+          "display_name": "Chips unselected trailing icon color",
+          "type": "COLOR",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.color.on-surface-variant",
+          "resolved_value": "#444746"
+        },
+        {
+          "token": "md.comp.chips.with-avatar.padding.leading",
+          "display_name": "Chips with avatar leading padding",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space50",
+          "resolved_value": "4dp"
+        },
+        {
+          "token": "md.comp.chips.with-leading-icon.padding.leading",
+          "display_name": "Chips with leading icon leading padding",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space100",
+          "resolved_value": "8dp"
+        },
+        {
+          "token": "md.comp.chips.with-trailing-icon.padding.trailing",
+          "display_name": "Chips with trailing icon trailing padding",
+          "type": "LENGTH",
+          "token_set": "Chips",
+          "context": "default",
+          "value": "md.sys.measurement.space100",
+          "resolved_value": "8dp"
         }
       ]
     },
@@ -43725,7 +44400,7 @@
       "display_names": [
         "Text fields"
       ],
-      "token_count": 589,
+      "token_count": 619,
       "tokens": [
         {
           "token": "md.comp.filled-autocomplete.menu.cascading-menu-indicator.icon.color",
@@ -49027,6 +49702,276 @@
           "context": "default",
           "value": "24dp",
           "resolved_value": "24dp"
+        },
+        {
+          "token": "md.comp.text-fields.caret.color",
+          "display_name": "Caret",
+          "type": "COLOR",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.color.primary",
+          "resolved_value": "#0B57D0"
+        },
+        {
+          "token": "md.comp.text-fields.container.min-height",
+          "display_name": "Trailing icon button height",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "56dp",
+          "resolved_value": "56dp"
+        },
+        {
+          "token": "md.comp.text-fields.container.shape",
+          "display_name": "Container shape",
+          "type": "SHAPE",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.shape.corner.medium",
+          "resolved_value": "Rounded(12dp)"
+        },
+        {
+          "token": "md.comp.text-fields.disabled.active-indicator.opacity",
+          "display_name": "Disabled active indicator opacity",
+          "type": "OPACITY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.text-fields.disabled.container.opacity",
+          "display_name": "Disabled container opacity",
+          "type": "OPACITY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "0.1",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.text-fields.disabled.input-text.opacity",
+          "display_name": "Disabled input text opacity",
+          "type": "OPACITY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.text-fields.disabled.label-text.opacity",
+          "display_name": "Disabled label text opacity",
+          "type": "OPACITY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.text-fields.disabled.leading-icon.opacity",
+          "display_name": "Disabled leading icon opacity",
+          "type": "OPACITY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.text-fields.disabled.supporting-text.opacity",
+          "display_name": "Disabled supporting text opacity",
+          "type": "OPACITY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.text-fields.disabled.trailing-icon.opacity",
+          "display_name": "Disabled trailing icon opacity",
+          "type": "OPACITY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.disabled.state-layer-opacity",
+          "resolved_value": "0.38"
+        },
+        {
+          "token": "md.comp.text-fields.error.trailing-icon.color",
+          "display_name": "Error trailing icon color",
+          "type": "COLOR",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.color.error",
+          "resolved_value": "#B3261E"
+        },
+        {
+          "token": "md.comp.text-fields.focused.indicator.color",
+          "display_name": "Focus indicator color",
+          "type": "COLOR",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.color.primary",
+          "resolved_value": "#0B57D0"
+        },
+        {
+          "token": "md.comp.text-fields.focused.indicator.outline.offset",
+          "display_name": "Focus indicator outline offset",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.focus-indicator.inner-offset",
+          "resolved_value": "-3dp"
+        },
+        {
+          "token": "md.comp.text-fields.focused.indicator.thickness",
+          "display_name": "Focus indicator thickness",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.focus-indicator.thickness",
+          "resolved_value": "3dp"
+        },
+        {
+          "token": "md.comp.text-fields.focused.state-layer.opacity",
+          "display_name": "Focus state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.focus.state-layer-opacity",
+          "resolved_value": "0.1"
+        },
+        {
+          "token": "md.comp.text-fields.gap.container-supporting-text",
+          "display_name": "Supporting text gap",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.measurement.space25",
+          "resolved_value": "2dp"
+        },
+        {
+          "token": "md.comp.text-fields.gap.horizontal",
+          "display_name": "Container horizontal gap",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.measurement.space200",
+          "resolved_value": "16dp"
+        },
+        {
+          "token": "md.comp.text-fields.hovered.state-layer.opacity",
+          "display_name": "Hovered state layer opacity",
+          "type": "OPACITY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.state.hover.state-layer-opacity",
+          "resolved_value": "0.08"
+        },
+        {
+          "token": "md.comp.text-fields.input-text.type",
+          "display_name": "Trailing icon button input text",
+          "type": "TYPOGRAPHY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.typescale.body-large",
+          "resolved_value": "fontNameTokenName=md.sys.typescale.body-large.font, fontWeightTokenName=md.sys.typescale.body-large.weight, fontSizeTokenName=md.sys.typescale.body-large.size, fontTrackingTokenName=md.sys.typescale.body-large.tracking, lineHeightTokenName=md.sys.typescale.body-large.line-height"
+        },
+        {
+          "token": "md.comp.text-fields.label-text.type",
+          "display_name": "Trailing icon button label text",
+          "type": "TYPOGRAPHY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.typescale.label-small",
+          "resolved_value": "fontNameTokenName=md.sys.typescale.label-small.font, fontWeightTokenName=md.sys.typescale.label-small.weight, fontSizeTokenName=md.sys.typescale.label-small.size, fontTrackingTokenName=md.sys.typescale.label-small.tracking, lineHeightTokenName=md.sys.typescale.label-small.line-height"
+        },
+        {
+          "token": "md.comp.text-fields.label-text.without-placeholder.type",
+          "display_name": "Trailing icon button label text (without placeholder)",
+          "type": "TYPOGRAPHY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.typescale.body-large",
+          "resolved_value": "fontNameTokenName=md.sys.typescale.body-large.font, fontWeightTokenName=md.sys.typescale.body-large.weight, fontSizeTokenName=md.sys.typescale.body-large.size, fontTrackingTokenName=md.sys.typescale.body-large.tracking, lineHeightTokenName=md.sys.typescale.body-large.line-height"
+        },
+        {
+          "token": "md.comp.text-fields.leading-icon.size",
+          "display_name": "Leading icon size",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "24dp",
+          "resolved_value": "24dp"
+        },
+        {
+          "token": "md.comp.text-fields.outline.width",
+          "display_name": "Outline width",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "1dp",
+          "resolved_value": "1dp"
+        },
+        {
+          "token": "md.comp.text-fields.padding.horizontal",
+          "display_name": "Container horizontal padding",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.measurement.space200",
+          "resolved_value": "16dp"
+        },
+        {
+          "token": "md.comp.text-fields.padding.vertical",
+          "display_name": "Container vertical padding",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.measurement.space100",
+          "resolved_value": "8dp"
+        },
+        {
+          "token": "md.comp.text-fields.supporting-text.gap.horizontal",
+          "display_name": "Supporting text horizontal gap",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.measurement.space200",
+          "resolved_value": "16dp"
+        },
+        {
+          "token": "md.comp.text-fields.supporting-text.padding.horizontal",
+          "display_name": "Supporting text horizontal padding",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.measurement.space200",
+          "resolved_value": "16dp"
+        },
+        {
+          "token": "md.comp.text-fields.supporting-text.type",
+          "display_name": "Trailing icon button supporting text",
+          "type": "TYPOGRAPHY",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.typescale.label-small",
+          "resolved_value": "fontNameTokenName=md.sys.typescale.label-small.font, fontWeightTokenName=md.sys.typescale.label-small.weight, fontSizeTokenName=md.sys.typescale.label-small.size, fontTrackingTokenName=md.sys.typescale.label-small.tracking, lineHeightTokenName=md.sys.typescale.label-small.line-height"
+        },
+        {
+          "token": "md.comp.text-fields.trailing-icon.size",
+          "display_name": "Trailing icon button size",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "24dp",
+          "resolved_value": "24dp"
+        },
+        {
+          "token": "md.comp.text-fields.with-input-text.padding.vertical",
+          "display_name": "Container vertical padding (with input text)",
+          "type": "LENGTH",
+          "token_set": "Text fields",
+          "context": "default",
+          "value": "md.sys.measurement.space200",
+          "resolved_value": "16dp"
         }
       ]
     },

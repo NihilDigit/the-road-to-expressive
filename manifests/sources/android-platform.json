@@ -1,0 +1,20 @@
+{
+  "source_id": "android-platform",
+  "name": "Android Core Platform Documentation",
+  "base_url": "https://developer.android.com",
+  "fetched_at": "2026-12-23T10:05:07Z",
+  "page_count": 356,
+  "asset_count": 0,
+  "failed_count": 0,
+  "status": "ok",
+  "upstream_version": "developer.android.com",
+  "versions": {},
+  "sections": {
+    "App Components & IPC (Activities, Services, Binder/AIDL, Processes)": 24,
+    "Background Work (WorkManager, Services, Alarms)": 53,
+    "Performance, Memory & Vitals (ANR, Profiling)": 152,
+    "App Architecture & Lifecycle": 22,
+    "Core Views, Layout, RecyclerView & Input/Gestures": 105
+  },
+  "notes": "Mirrored /guide/components/, /develop/background-work/, /topic/performance/, /topic/architecture/, /topic/libraries/architecture/lifecycle, /develop/ui/views/layout/, /develop/ui/views/touch-and-input/ (upstream 404s ignored: 1)."
+}
